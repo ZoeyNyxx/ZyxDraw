@@ -1,0 +1,103 @@
+// The `zyxd` command: check, render, --json, exit codes, library lookup.
+import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync, existsSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterAll, describe, expect, it } from "vitest";
+import { main, type CheckResult } from "../../src/cli.js";
+
+const dir = mkdtempSync(join(tmpdir(), "zyxd-cli-"));
+afterAll(() => rmSync(dir, { recursive: true, force: true }));
+
+function file(name: string, text: string): string {
+  const p = join(dir, name);
+  mkdirSync(join(p, ".."), { recursive: true });
+  writeFileSync(p, text);
+  return p;
+}
+
+async function run(...argv: string[]): Promise<{ code: number; out: string; err: string }> {
+  let out = "";
+  let err = "";
+  const code = await main(argv, (s) => (out += s + "\n"), (s) => (err += s + "\n"));
+  return { code, out, err };
+}
+
+const GOOD = "canvas(width=200, height=100)\nbox is rect(x=10, y=10, width=80, height=40, fill=gold)\n";
+const BAD = "canvas(width=200, height=100)\nbox is rect(x=10, y=10, width=80\nline(from=box, to=nobody)\n";
+
+describe("zyxd check", () => {
+  it("passes a good drawing with exit code 0", async () => {
+    const r = await run("check", file("good.zyxd", GOOD));
+    expect(r.code).toBe(0);
+    expect(r.out).toContain("0 errors, 0 warnings");
+  });
+
+  it("lists problems as file:line:column with exit code 1", async () => {
+    const f = file("bad.zyxd", BAD);
+    const r = await run("check", f);
+    expect(r.code).toBe(1);
+    expect(r.out).toContain(`${f}:2:`);
+    expect(r.out).toContain("ZYX001");
+    expect(r.out).toMatch(/2 errors/);
+  });
+
+  it("prints JSON with 1-based positions", async () => {
+    const r = await run("check", file("bad.zyxd", BAD), "--json");
+    const json = JSON.parse(r.out) as CheckResult;
+    expect(json.errors).toBe(2);
+    const unknown = json.problems.find((p) => p.message.includes("nobody"));
+    // Points at `to=nobody`: line(from=box, to=nobody)
+    expect(unknown).toMatchObject({ severity: "error", line: 3, column: 16 });
+  });
+});
+
+describe("zyxd render", () => {
+  it("writes the SVG", async () => {
+    const out = join(dir, "good.svg");
+    const r = await run("render", file("good.zyxd", GOOD), "-o", out);
+    expect(r.code).toBe(0);
+    expect(readFileSync(out, "utf8")).toMatch(/^<svg[\s\S]*fill="gold"[\s\S]*<\/svg>\s*$/);
+  });
+
+  it("still writes what it can draw when there are errors", async () => {
+    const out = join(dir, "bad.svg");
+    const r = await run("render", file("bad.zyxd", BAD), "-o", out);
+    expect(r.code).toBe(1);
+    expect(existsSync(out)).toBe(true);
+  });
+});
+
+describe("imports", () => {
+  const lib = 'card is shape(label):\n    body is rect(width=100, height=40, fill=pink)\n    t is text(label, x=50, y=25, align=middle)\n';
+  const drawing = 'import card from shapes.cards\ncanvas(width=200, height=100)\na is card(label="Hi", x=10, y=10)\n';
+
+  it("finds a library next to the drawing", async () => {
+    file("near/shapes/cards.zyxdl", lib);
+    const r = await run("check", file("near/d.zyxd", drawing));
+    expect(r.out).toContain("0 errors");
+    expect(r.code).toBe(0);
+  });
+
+  it("finds a library in --library", async () => {
+    file("libs/shapes/cards.zyxdl", lib);
+    const d = file("far/d.zyxd", drawing);
+    expect((await run("check", d)).code).toBe(1);
+    const r = await run("check", d, "--library", join(dir, "libs"));
+    expect(r.out).toContain("0 errors");
+    expect(r.code).toBe(0);
+  });
+});
+
+describe("usage", () => {
+  it("exit code 2 for a wrong command, a missing -o or a missing file", async () => {
+    expect((await run("draw", "x.zyxd")).code).toBe(2);
+    expect((await run("render", file("good.zyxd", GOOD))).code).toBe(2);
+    expect((await run("check", join(dir, "missing.zyxd"))).code).toBe(2);
+    expect((await run()).code).toBe(2);
+  });
+
+  it("prints the version from package.json", async () => {
+    const pkg = JSON.parse(readFileSync("package.json", "utf8")) as { version: string };
+    expect((await run("--version")).out.trim()).toBe(pkg.version);
+  });
+});

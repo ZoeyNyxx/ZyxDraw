@@ -1,0 +1,68 @@
+{
+  "name": "@zoeynyxx/zyxdraw",
+  "version": "0.1.0",
+  "description": "Zyxd, drawing as text: a small, readable language that compiles to plain SVG, with text edits for two-way editors.",
+  "keywords": [
+    "zyxd",
+    "zyxdraw",
+    "drawing",
+    "diagram",
+    "diagram-as-code",
+    "svg",
+    "dsl",
+    "ai"
+  ],
+  "license": "MIT",
+  "homepage": "https://github.com/ZoeyNyxx/ZyxDraw#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ZoeyNyxx/ZyxDraw.git"
+  },
+  "bugs": {
+    "url": "https://github.com/ZoeyNyxx/ZyxDraw/issues"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./edit": {
+      "types": "./dist/edit.d.ts",
+      "default": "./dist/edit.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "bin": {
+    "zyxd": "dist/bin.js"
+  },
+  "files": [
+    "dist",
+    "docs",
+    "library",
+    "README.md",
+    "LICENSE"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "lint": "eslint .",
+    "prepublishOnly": "npm run typecheck && npm run lint && npm test && npm run build"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.2",
+    "eslint": "^10.15.0",
+    "typescript": "~5.9.0",
+    "typescript-eslint": "^8.73.0",
+    "vitest": "^5.1.1"
+  }
+}
