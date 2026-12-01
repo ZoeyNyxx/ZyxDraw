@@ -1,0 +1,105 @@
+# Zyxd: drawing as text
+
+`@zoeynyxx/zyxdraw` is the compiler for **Zyxd**, a small, readable language for drawings. It compiles to plain SVG, runs in Node and in browsers, and has no dependencies.
+
+**Edit in a drawing editor or in the text, and your comments and formatting stay.** Every edit the package makes is a small change to the text, never a rewrite of the whole file. That makes Zyxd a good format for drawings that people and AI both work on: AI writes a drawing, a person adjusts it by hand, and AI reads the text again for the next change.
+
+Zyxd started in [ZyxDraw](https://github.com/kapilsharma/ZyxDraw), a plugin for Obsidian that shows the text and the drawing side by side. This package is the same language, for any program.
+
+> **Version 0.x.** The main entry is meant to stay. `/edit` is still changing and can change in any 0.x release.
+
+## A drawing
+
+```zyxd
+canvas(width=420, height=140)
+
+# Reusable look
+card is style(fill=#eef4ff, stroke=#4a6fa5, stroke-width=2, radius=8)
+
+web is rect(x=20, y=40, width=120, height=60, style=card)
+api is rect(right-of=web 120, y=40, width=120, height=60, style=card)
+web_label is text("Web app", x=80, y=75, align=middle)
+api_label is text("API", x=320, y=75, align=middle)
+
+line(from=web, to=api, arrow=end, label="HTTPS")
+```
+
+Two boxes joined by an arrow. `api` is placed relative to `web`, so moving `web` moves both, and the line follows its ends. Every `.zyxd` drawing exports to plain SVG that any browser or design tool can open.
+
+## Install
+
+```sh
+npm install @zoeynyxx/zyxdraw
+```
+
+## Compile
+
+```ts
+import { compile } from "@zoeynyxx/zyxdraw";
+
+const { svg, diagnostics } = compile(text);
+```
+
+`compile` never throws on a drawing. Problems come back in `diagnostics`, each with a stable code (like `ZYX201`), a message, a severity and a position in the text. Everything that can still be drawn is drawn.
+
+A drawing can import shapes from a library file (`.zyxdl`). To load them, pass a function that reads a file:
+
+```ts
+import { compileWithImports } from "@zoeynyxx/zyxdraw";
+
+const { svg } = await compileWithImports(text, (path) => readMyFile(path), { path: "drawings/system.zyxd" });
+```
+
+Other exports: `parse`, `resolve`, `layout` and `render` (the stages of `compile`), `toJsonCanvas` (export to JSON Canvas), and the lists of built-in shapes and their attributes.
+
+## Edit: `@zoeynyxx/zyxdraw/edit`
+
+The text edits behind a drawing editor: move, resize, delete, duplicate, group, reorder, change attributes, and move the points of lines and paths. Each one takes the text and returns a list of small text edits to apply:
+
+```ts
+import { compile } from "@zoeynyxx/zyxdraw";
+import { moveShape, applyEdits } from "@zoeynyxx/zyxdraw/edit";
+
+const { scene } = compile(text);
+// Move the box `web` so its top-left corner is at (60, 40).
+const { edits } = moveShape({ source: text, scene }, "web", 60, 40);
+const newText = applyEdits(text, edits);
+```
+
+This entry point is unstable: names and arguments can change in any 0.x release.
+
+## The `zyxd` command
+
+Check and render drawings from a terminal, a script or an AI agent:
+
+```sh
+npx zyxd check drawing.zyxd
+npx zyxd render drawing.zyxd -o drawing.svg
+```
+
+- `check` prints each problem as `file:line:column: severity code: message`.
+- `render` writes the SVG and prints the problems.
+- `--json` prints the result as JSON, for scripts and agents.
+- `--library <folder>` also looks for imported libraries there, after the drawing's own folder.
+- The exit code is 0 when there are no errors (warnings are fine), 1 when the drawing has errors, and 2 when the command could not run.
+
+**For AI agents:** write the drawing, run `zyxd check --json`, fix the problems it lists, and check again before you answer. Read [the guide for AI assistants](docs/zyxd-for-ai.md) first: Zyxd is new, so don't guess its syntax from SVG or other diagram languages.
+
+## Text size outside a browser
+
+Without a browser, the package estimates how wide text is. Shapes that size themselves to their text can come out a little different from a browser, which measures text exactly. To match a browser, pass your own `measurer` in the options of `compile`.
+
+## Docs
+
+- [Guide for AI assistants](docs/zyxd-for-ai.md): the whole language on one page, with tested examples and common mistakes.
+- [Tutorial](docs/tutorial.md): first drawings, step by step.
+- [Language reference](docs/language.md)
+- [Shapes](docs/shapes/README.md): one page per built-in shape.
+- [Paths](docs/paths.md): drawing paths, what the letters of `d` mean, and paths written as steps.
+- [Example drawings](examples/) and [ready-made libraries](library/README.md).
+
+Every example in the shape docs and the AI guide runs as a test, so the docs show what the compiler really makes.
+
+## License
+
+[MIT](LICENSE)

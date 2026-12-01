@@ -137,7 +137,7 @@ OPEN: should `x` / `y` offset the whole path (as above), or is `d` always in fra
 
 ## Steps instead of `d`
 
-A path can be written as steps in an indented block, instead of `d` (issue #41). They compile to the same `d`. A path has one or the other, never both. The full list of steps, `close` and the `-relative` steps are in the [language reference](https://github.com/kapilsharma/ZyxDraw/blob/main/docs/language.md#paths-written-as-steps).
+A path can be written as steps in an indented block, instead of `d` (issue #41). They compile to the same `d`. A path has one or the other, never both. The full list of steps, `close` and the `-relative` steps are in the [language reference](../language.md#paths-written-as-steps).
 
 | Step | SVG | Values (in order, or by name) |
 | ---- | --- | ----------------------------- |
@@ -185,7 +185,7 @@ Think in points, not in commands. No trial and error is needed.
 2. **Round a corner.** Stop the line a little before the corner, then `Q corner point-just-after-the-corner`. The curve bends toward the control point but never touches it. Or use a [polygon](Polygon.md) with `radius`, which does exactly this for every corner.
 3. **A soft bend** is one `Q` with the control point where the bend is. An S-bend is two `Q`, or one `C`.
 4. **Symmetry halves the work.** For a shape that looks the same upside down, the second half is the first half's points flipped through the center: `(x, y)` becomes `(2·cx − x, 2·cy − y)`.
-5. **Start at 0,0** if the path will be turned or reused, and place it with `x` / `y` (or as a [custom shape](../../CustomLanguage.md)).
+5. **Start at 0,0** if the path will be turned or reused, and place it with `x` / `y` (or as a [custom shape](../language.md#custom-shapes-and-libraries)).
 
 Letters, logos and other free-form shapes are easiest to draw with the pen tool in the drawing area (below), or in another vector editor with the `d` value copied here.
 

@@ -108,7 +108,7 @@ ell is polygon(points="20,20 120,20 120,60 60,60 60,140 20,140", radius=10, fill
 
 ### 8. Calculations in points
 
-A number in `points` can be a calculation in `( )`, as in other attributes. Inside a [custom shape](../../CustomLanguage.md#51-calculations) it can use the shape's parameters, so points can follow its size or be aimed with a parameter. The SVG gets the results as plain numbers.
+A number in `points` can be a calculation in `( )`, as in other attributes. Inside a [custom shape](../language.md#custom-shapes-and-libraries) it can use the shape's parameters, so points can follow its size or be aimed with a parameter. The SVG gets the results as plain numbers.
 
 ```python
 tip is polygon(points="20,20 (20 + 100),20 (20 + 100 / 2),(20 * 4)", fill=gold)
