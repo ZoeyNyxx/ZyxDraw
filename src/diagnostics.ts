@@ -70,6 +70,8 @@ export const Code = {
   PathStepsAndD: "ZYX128",
   /** A step of a path that is unknown, in the wrong place, or written wrongly (issue #41). */
   InvalidStep: "ZYX129",
+  /** A pattern without a name, or with a `gap` or `size` of 0 (issue #4). */
+  InvalidPattern: "ZYX130",
 
   UnknownShape: "ZYX201",
   PositionConflict: "ZYX202",

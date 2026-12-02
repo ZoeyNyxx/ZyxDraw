@@ -32,7 +32,7 @@ export interface Attr {
   valueRange: SourceRange;
 }
 
-export type StatementKind = "shape" | "style" | "canvas" | "import" | "export" | "shapeDef" | "clipDef" | "gradientDef";
+export type StatementKind = "shape" | "style" | "canvas" | "import" | "export" | "shapeDef" | "clipDef" | "gradientDef" | "patternDef";
 
 /** A name in `import a, b as c from ...` or `export a, b`. */
 export interface ImportName {

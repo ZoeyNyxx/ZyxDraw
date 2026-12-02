@@ -6,7 +6,7 @@ import { SHAPES } from "../builtins/catalog.js";
 
 /** Words that cannot be names: keywords and the built-in shape types. */
 const RESERVED = new Map<string, string>([
-  ...["is", "style", "shape", "clip", "gradient", "canvas", "import", "export", "layer"].map((k): [string, string] => [k, "keyword"]),
+  ...["is", "style", "shape", "clip", "gradient", "pattern", "canvas", "import", "export", "layer"].map((k): [string, string] => [k, "keyword"]),
   ...Object.keys(SHAPES).map((k): [string, string] => [k, "built-in shape type"]),
 ]);
 
@@ -195,7 +195,9 @@ function parseStatement(tokens: Token[], indent: number, source: string, diags: 
             ? "clipDef"
             : keyword === "gradient"
               ? "gradientDef"
-              : "shape";
+              : keyword === "pattern"
+                ? "patternDef"
+                : "shape";
 
   const { args, attrs } = parseItems(inner, source, diags);
   return {

@@ -37,7 +37,7 @@ class Renderer {
     for (const s of this.scene.roots) this.shape(s, body, "  ");
 
     const out = [`<svg xmlns="http://www.w3.org/2000/svg" width="${fmt(width)}" height="${fmt(height)}" viewBox="${fmt(x)} ${fmt(y)} ${fmt(width)} ${fmt(height)}">`];
-    const gradients = this.gradientDefs();
+    const gradients = [...this.gradientDefs(), ...this.patternDefs()];
     if (this.markers.size > 0 || this.clipDefs.length > 0 || gradients.length > 0 || this.alongDefs.length > 0) {
       out.push("  <defs>");
       out.push(...gradients);
@@ -63,6 +63,33 @@ class Renderer {
         out.push(`      <stop${attrText(a)} />`);
       }
       out.push(`    </${tag}>`);
+    }
+    return out;
+  }
+
+  /**
+   * `<pattern>` for each pattern used (issue #4): one tile, `gap` wide and high, in the
+   * coordinates of the shape that uses it. Lines run through the tile's middle, so the tiles join
+   * into unbroken lines; `angle` turns the whole pattern.
+   */
+  private patternDefs(): string[] {
+    const out: string[] = [];
+    for (const p of this.scene.patterns ?? []) {
+      if (!p.id) continue;
+      const g = fmt(p.gap);
+      const mid = fmt(p.gap / 2);
+      const a: [string, string][] = [["id", p.id], ["patternUnits", "userSpaceOnUse"], ["width", g], ["height", g]];
+      if (p.angle % 360 !== 0) a.push(["patternTransform", `rotate(${fmt(p.angle)})`]);
+      out.push(`    <pattern${attrText(a)}>`);
+      if (p.background) out.push(`      <rect${attrText([["width", g], ["height", g], ["fill", p.background]])} />`);
+      const line = (x1: string, y1: string, x2: string, y2: string) =>
+        out.push(`      <line${attrText([["x1", x1], ["y1", y1], ["x2", x2], ["y2", y2], ["stroke", p.color], ["stroke-width", fmt(p.size)]])} />`);
+      if (p.type === "dots") out.push(`      <circle${attrText([["cx", mid], ["cy", mid], ["r", fmt(p.size)], ["fill", p.color]])} />`);
+      else {
+        line("0", mid, g, mid);
+        if (p.type !== "lines") line(mid, "0", mid, g);
+      }
+      out.push("    </pattern>");
     }
     return out;
   }

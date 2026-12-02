@@ -206,6 +206,23 @@ export const GRADIENT: Pick<ShapeSpec, "attrs" | "aliases"> = {
   aliases: {},
 };
 
+/**
+ * `name is pattern(...)`: hatching, a cross-hatch, a grid or dots, used like a color (issue #4).
+ * `gap` is the distance between lines or dots, `size` the line width or the dot radius, in
+ * pixels of the shape that uses it; `angle` turns the whole pattern.
+ */
+export const PATTERN: Pick<ShapeSpec, "attrs" | "aliases"> = {
+  attrs: {
+    type: { kind: "enum", values: ["lines", "cross", "grid", "dots"] },
+    color: { kind: "paint" },
+    background: { kind: "paint" },
+    gap: { kind: "number", min: 0 },
+    size: { kind: "number", min: 0 },
+    angle: { kind: "number" },
+  },
+  aliases: {},
+};
+
 /** `stop(offset=50%, color=red, opacity=0.5)` inside a gradient block. */
 export const STOP: Pick<ShapeSpec, "attrs" | "aliases"> = {
   attrs: {

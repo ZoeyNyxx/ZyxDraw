@@ -1,6 +1,6 @@
 import { Code, Diagnostics } from "../diagnostics.js";
 import { pathBounds, pointsBounds, type Bounds } from "../geometry.js";
-import type { Frame, Gallery, GradientDef, Len, Model, RAttr, Shape } from "../resolve/resolve.js";
+import type { Frame, Gallery, GradientDef, Len, Model, PatternDef, RAttr, Shape } from "../resolve/resolve.js";
 import type { SourceRange } from "../syntax/ast.js";
 
 export interface FontSpec {
@@ -50,6 +50,8 @@ export interface Scene {
   clips: Map<number, Scene>;
   /** Gradients used by the drawing (written to the SVG's defs). */
   gradients?: GradientDef[];
+  /** Patterns used by the drawing (written to the SVG's defs, issue #4). */
+  patterns?: PatternDef[];
   /** A library opened in ZyxDraw: its shapes in a grid (issue #24). */
   gallery?: Gallery;
 }
@@ -121,7 +123,7 @@ class Engine {
       s.children.forEach(visitClips);
     };
     this.model.roots.forEach(visitClips);
-    return { frame: this.model.frame, roots: this.model.roots, placed, clips, gradients: this.model.gradients ?? [], gallery: this.model.gallery };
+    return { frame: this.model.frame, roots: this.model.roots, placed, clips, gradients: this.model.gradients ?? [], patterns: this.model.patterns ?? [], gallery: this.model.gallery };
   }
 
   // ---- memo + cycle detection ---------------------------------------------------------------

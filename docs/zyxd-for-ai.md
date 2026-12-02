@@ -198,7 +198,7 @@ line(from=api, to=orders, arrow=end, label="SQL")
 - When a person edits a drawing in ZyxDraw's drawing area, only the line of the use they edited changes. Dragging the use, or a part of it, changes that line's `x` and `y`. A color or a parameter is written on that line too. The definition and the other uses stay as they were. So when you read a drawing again after a person changed it, look for their changes on the lines of the uses.
 - The points of a path inside a custom shape cannot be dragged. Change them in the definition.
 
-## 8. Gradients and clips
+## 8. Gradients, patterns and clips
 
 ```zyxd
 canvas(width=400, height=220, background=sky)
@@ -215,9 +215,13 @@ ball is circle(cx=300, cy=80, r=35, fill=sun)
 top-half is clip():
   rect(width=100%, height=50%)
 hill is ellipse(cx=120, cy=220, rx=150, ry=90, fill=#3a5f3a, clip-path=top-half)
+
+hatch is pattern(color=#2f4a2f, gap=6)
+field is rect(x=260, y=170, width=120, height=40, fill=hatch, stroke=#2f4a2f)
 ```
 
 - A gradient name works wherever a color does. `angle`: 0 is left to right, 90 is top to bottom. `type=radial` blends from the center.
+- A pattern name works wherever a color does too. `type`: `lines` (default, hatching), `cross`, `grid` or `dots`; `gap` is the space between lines or dots (default 8), `size` the line width or dot radius, `angle` turns it, `background` fills behind. Use it to mark areas in diagrams, or for drawings printed in black and white.
 - A clip keeps only what is inside its shapes. Its `%` is of the clipped shape's box.
 
 ## 9. Libraries
@@ -326,7 +330,7 @@ phone is group(x=20, y=10, width=280, height=400):
 | `%` on a top-level shape with `canvas(infinite)` | pixels, or put it in a group with a size | an infinite canvas has no size to measure from |
 | children of a group without `:` or not indented | `name is group(...):` then two-space indented lines | indentation makes children |
 | a layer inside a group | layers only at the top level | |
-| `style`, `shape`, `rect`, `canvas`, `layer` ... as a name | `box`, `card`, `main` ... | keywords and shape types are reserved |
+| `style`, `shape`, `rect`, `canvas`, `layer`, `pattern` ... as a name | `box`, `card`, `main` ... | keywords and shape types are reserved |
 | `line(from=a.right, ...)` | `line(from=a, ...)` | lines attach to a shape, not to a side |
 | `text("Hi", width=100)` | `text("Hi", x=50, align=middle)` | text has no `width`; center it with `align=middle` at its middle `x` |
 | two shapes with the same name side by side | unique names | names must be unique among siblings |

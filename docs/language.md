@@ -198,6 +198,19 @@ ball is circle(cx=300, cy=80, r=35, fill=sun)
 
 A gradient is used by name wherever a color goes: `fill`, `stroke`, `background`, styles and custom shape parameters. `angle` turns a linear gradient (0 = left to right, 90 = top to bottom); `type=radial` blends from the center outwards. More colors go in indented `stop(...)` lines, and a color fading to `opacity=0` gives a soft glow. It stretches over each shape's box, and is written as a plain SVG `linearGradient` / `radialGradient`.
 
+## Patterns
+
+```text
+hatch is pattern(color=gray)
+paper is pattern(type=grid, color=#9db7e0, gap=10, background=#f4f8fe)
+dots is pattern(type=dots, color=steelblue, size=2)
+
+wall is rect(x=20, y=20, width=120, height=80, fill=hatch, stroke=gray)
+sheet is rect(right-of=wall 20, y=20, width=160, height=120, fill=paper)
+```
+
+A pattern repeats lines or dots over a shape, and is used by name wherever a color goes, like a gradient. `type` is `lines` (the default, hatching), `cross`, `grid` or `dots`. `gap` is the distance between lines or dots (default 8), `size` the line width or dot radius, `angle` turns it (default 45 for `lines` and `cross`), and `background` fills the space between. Unlike a gradient it keeps its size on every shape. It is written as a plain SVG `pattern`. See [Pattern](shapes/Pattern.md).
+
 ## Custom shapes and libraries
 
 ```text
@@ -217,7 +230,7 @@ orders is database(label="Orders", right-of=users 40, y=20, color=orange)
 - Each use is its own line. Changing the definition changes every use. An attribute or parameter on a use's line changes only that use (`color=orange` above).
 - In ZyxDraw's drawing area, an edit changes only the line of the use you edited, even when you click a part inside it. Moves, colors and parameters are written there. The definition and the other uses stay as they are. The points of a path inside a custom shape cannot be dragged: change them in the definition.
 
-To use shapes in many drawings, put them in a **library**: a `.zyxdl` file. A library holds custom shapes, styles, gradients and clips, and draws nothing. A drawing (`.zyxd`) cannot be imported.
+To use shapes in many drawings, put them in a **library**: a `.zyxdl` file. A library holds custom shapes, styles, gradients, patterns and clips, and draws nothing. A drawing (`.zyxd`) cannot be imported.
 
 ```text
 # shapes/system.zyxdl

@@ -19,7 +19,7 @@ export interface DefinitionLink {
 
 /** Attributes whose (first) value names a shape. */
 const SHAPE_REFS = new Set(["from", "to", "right-of", "left-of", "above", "below"]);
-/** Attributes whose value may name a gradient. */
+/** Attributes whose value may name a gradient or a pattern. */
 const PAINT_REFS = new Set(["fill", "stroke", "background"]);
 
 /** The name at `offset` and where it is defined, or null if the offset is not on such a name. */
@@ -61,7 +61,7 @@ export function definitionAt(tree: SyntaxTree, offset: number): DefinitionLink |
       if (v.kind !== "ident" || !inside(v.range)) continue;
       const kind = a.name === "style" ? "style" : a.name === "clip-path" ? "clipDef" : PAINT_REFS.has(a.name) ? "gradientDef" : null;
       if (kind) {
-        const local = topLevel(top, kind, v.value)?.nameRange;
+        const local = (topLevel(top, kind, v.value) ?? (kind === "gradientDef" ? topLevel(top, "patternDef", v.value) : undefined))?.nameRange;
         const target: DefinitionTarget | null = local ? { file: null, range: local } : importedFrom(top, v.value);
         return target ? { range: v.range, target } : null;
       }
@@ -86,7 +86,7 @@ export function shapeDefinition(top: Statement[], name: string): DefinitionTarge
 
 /** Where `name` is defined, whatever it is (custom shape, style, gradient or clip). */
 export function nameDefinition(top: Statement[], name: string): DefinitionTarget | null {
-  const local = top.find((s) => (s.kind === "shapeDef" || s.kind === "style" || s.kind === "gradientDef" || s.kind === "clipDef") && s.name === name);
+  const local = top.find((s) => (s.kind === "shapeDef" || s.kind === "style" || s.kind === "gradientDef" || s.kind === "patternDef" || s.kind === "clipDef") && s.name === name);
   if (local?.nameRange) return { file: null, range: local.nameRange };
   return importedFrom(top, name);
 }

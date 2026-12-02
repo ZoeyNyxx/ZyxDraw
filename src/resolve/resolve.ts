@@ -1,4 +1,4 @@
-import { GRADIENT, isShapeType, POSITION_ATTRS, SHAPES, STOP, type AttrSpec, type ShapeSpec, type ShapeType } from "../builtins/catalog.js";
+import { GRADIENT, PATTERN, isShapeType, POSITION_ATTRS, SHAPES, STOP, type AttrSpec, type ShapeSpec, type ShapeType } from "../builtins/catalog.js";
 import { Code, Diagnostics, ScopedDiagnostics } from "../diagnostics.js";
 import { parsePath, parsePoints, type PathCommand } from "../geometry.js";
 import type { Attr, Expr, SourceRange, Statement, SyntaxTree, Value } from "../syntax/ast.js";
@@ -7,7 +7,7 @@ import { tokenize } from "../syntax/tokenizer.js";
 import { drawingPath, importCandidates, isLibraryPath } from "./library.js";
 import { compileSteps, stepSpec, type CompiledSteps } from "./path-steps.js";
 
-const KEYWORDS = new Set(["style", "canvas", "shape", "import", "export", "clip", "gradient", "layer"]);
+const KEYWORDS = new Set(["style", "canvas", "shape", "import", "export", "clip", "gradient", "pattern", "layer"]);
 
 /** Attributes whose value may name a gradient. */
 const PAINT_ATTRS = ["fill", "stroke"];
@@ -120,6 +120,22 @@ export interface GradientDef {
   id?: string;
 }
 
+/** A `name is pattern(...)` definition (issue #4): its tile is drawn by the renderer. */
+export interface PatternDef {
+  name: string;
+  type: "lines" | "cross" | "grid" | "dots";
+  color: string;
+  background?: string;
+  /** Distance between lines or dots: the tile's width and height. */
+  gap: number;
+  /** Line width, or the radius of a dot. */
+  size: number;
+  /** Degrees the whole pattern is turned (`patternTransform`). */
+  angle: number;
+  /** SVG id, given on first use (unique in the drawing, gradients included). */
+  id?: string;
+}
+
 /** A `name is shape(params):` definition, with the file scope it was defined in. */
 export interface ShapeDef {
   name: string;
@@ -135,6 +151,7 @@ export interface FileScope {
   styles: Map<string, Attr[]>;
   clips: Map<string, ClipDef>;
   gradients: Map<string, GradientDef>;
+  patterns: Map<string, PatternDef>;
   /** Imported styles: the file each one is written in (for messages). Own styles are not here. */
   styleFrom: Map<string, FileScope>;
   /** A `.zyxdl` library: draws nothing, may export. */
@@ -175,6 +192,8 @@ export interface Model {
   roots: Shape[];
   /** Gradients used in the drawing, in order of first use. */
   gradients?: GradientDef[];
+  /** Patterns used in the drawing, in order of first use. */
+  patterns?: PatternDef[];
   /** Set when a library is compiled: its shapes, to be laid out in a grid. */
   gallery?: Gallery;
 }
@@ -191,7 +210,7 @@ export function resolve(tree: SyntaxTree, diags: Diagnostics, options: ResolveOp
     libraryFolder: options.libraryFolder ?? "",
   };
   const scope = buildFileScope(libs.mainPath, options.source ?? "", tree, diags, libs);
-  const ctx: Ctx = { diags, styles: scope.styles, counter: { next: 1 }, scope, mainScope: scope, defStack: [], usedGradients: [] };
+  const ctx: Ctx = { diags, styles: scope.styles, counter: { next: 1 }, scope, mainScope: scope, defStack: [], usedGradients: [], usedPatterns: [] };
   const top = tree.statements;
   // A library draws nothing in a drawing. Opened itself, it shows its shapes (issue #24).
   if (scope.isLibrary) return galleryModel(top, scope, ctx, new Set(options.galleryHidden ?? []));
@@ -207,7 +226,7 @@ export function resolve(tree: SyntaxTree, diags: Diagnostics, options: ResolveOp
       if (shape) roots.push(shape);
     }
   }
-  return { frame, roots, gradients: ctx.usedGradients };
+  return { frame, roots, gradients: ctx.usedGradients, patterns: ctx.usedPatterns };
 }
 
 interface Ctx {
@@ -221,6 +240,8 @@ interface Ctx {
   defStack: ShapeDef[];
   /** Gradients used so far (shared by all contexts of one compile). */
   usedGradients: GradientDef[];
+  /** Patterns used so far (shared like the gradients). */
+  usedPatterns: PatternDef[];
   /**
    * A gallery cell (issue #24): a required parameter left out shows its own name instead of
    * being an error. Only for the cell itself, not for custom shapes inside it.
@@ -229,20 +250,82 @@ interface Ctx {
 }
 
 /**
- * A paint value: the name of a gradient becomes `url(#id)` (the gradient is then written to the
- * SVG); anything else (a color) is kept.
+ * A paint value: the name of a gradient or a pattern becomes `url(#id)` (it is then written to
+ * the SVG); anything else (a color) is kept.
  */
 function paintValue(value: string, ctx: Ctx): string {
-  const def = ctx.scope.gradients.get(value) ?? ctx.mainScope.gradients.get(value);
+  const gradient = ctx.scope.gradients.get(value) ?? ctx.mainScope.gradients.get(value);
+  const pattern = gradient ? undefined : (ctx.scope.patterns.get(value) ?? ctx.mainScope.patterns.get(value));
+  const def = gradient ?? pattern;
   if (!def) return value;
   if (!def.id) {
-    const taken = new Set(ctx.usedGradients.map((g) => g.id));
+    const taken = new Set([...ctx.usedGradients, ...ctx.usedPatterns].map((g) => g.id));
     let id = def.name;
     for (let n = 2; taken.has(id); n++) id = `${def.name}-${n}`;
     def.id = id;
-    ctx.usedGradients.push(def);
+    if (gradient) ctx.usedGradients.push(gradient);
+    else if (pattern) ctx.usedPatterns.push(pattern);
   }
   return `url(#${def.id})`;
+}
+
+/** Reads the `name is pattern(...)` definitions of one file (issue #4). */
+function collectPatterns(top: Statement[], diags: Diagnostics): Map<string, PatternDef> {
+  const out = new Map<string, PatternDef>();
+  const code = (s: string) => `\`${s}\``;
+  for (const s of top) {
+    if (s.kind !== "patternDef") continue;
+    if (!s.name) {
+      diags.error(Code.InvalidPattern, "A pattern needs a name: `hatch is pattern(type=lines, color=gray)`", s.range);
+      continue;
+    }
+    for (const extra of s.args) unexpectedPositional(extra, diags);
+    if (s.hasBlock) diags.error(Code.ChildrenNotAllowed, "A pattern cannot have children: write its attributes in `pattern(...)`", s.range);
+    const values = new Map<string, { value: RValue; attr: Attr }>();
+    for (const a of s.attrs) {
+      const attrSpec = PATTERN.attrs[a.name];
+      if (!attrSpec) {
+        diags.error(Code.UnknownAttribute, `Unknown attribute ${code(a.name)} for ${code("pattern")} (it takes ${Object.keys(PATTERN.attrs).map(code).join(", ")})`, a.nameRange);
+        continue;
+      }
+      if (values.has(a.name)) {
+        diags.error(Code.DuplicateAttribute, `${code(a.name)} is set twice`, a.range);
+        continue;
+      }
+      const v = convert(a.name, attrSpec, a, diags);
+      if (v) values.set(a.name, { value: v, attr: a });
+    }
+    const str = (k: string) => {
+      const v = values.get(k)?.value;
+      return v && v.t === "str" ? v.v : undefined;
+    };
+    const num = (k: string) => {
+      const v = values.get(k)?.value;
+      return v && v.t === "num" ? v.v : undefined;
+    };
+    const type = (str("type") ?? "lines") as PatternDef["type"];
+    let ok = true;
+    for (const k of ["gap", "size"]) {
+      const entry = values.get(k);
+      if (entry && num(k) === 0) {
+        diags.error(Code.InvalidPattern, `${code(k)} of a pattern must be more than 0`, entry.attr.valueRange);
+        ok = false;
+      }
+    }
+    if (!ok) continue;
+    const def: PatternDef = {
+      name: s.name,
+      type,
+      color: str("color") ?? "black",
+      gap: num("gap") ?? 8,
+      size: num("size") ?? (type === "dots" ? 2 : 1),
+      angle: num("angle") ?? (type === "lines" || type === "cross" ? 45 : 0),
+    };
+    const background = str("background");
+    if (background !== undefined) def.background = background;
+    out.set(s.name, def);
+  }
+  return out;
 }
 
 /** Reads the `name is gradient(...)` definitions of one file. */
@@ -386,6 +469,7 @@ function buildFileScope(path: string, source: string, tree: SyntaxTree, report: 
     styles: collectStyles(tree.statements, report),
     clips: new Map(),
     gradients: collectGradients(tree.statements, report),
+    patterns: collectPatterns(tree.statements, report),
     styleFrom: new Map(),
     isLibrary: isLibraryPath(path),
     exports: null,
@@ -423,8 +507,8 @@ function buildFileScope(path: string, source: string, tree: SyntaxTree, report: 
     }
   }
 
-  // Own styles, gradients and clips win over imported ones (custom shapes: below, set last).
-  const own = { styles: new Set(scope.styles.keys()), gradients: new Set(scope.gradients.keys()), clips: new Set(scope.clips.keys()) };
+  // Own styles, gradients, patterns and clips win over imported ones (custom shapes: below, set last).
+  const own = { styles: new Set(scope.styles.keys()), gradients: new Set(scope.gradients.keys()), patterns: new Set(scope.patterns.keys()), clips: new Set(scope.clips.keys()) };
   for (const s of tree.statements) {
     if (s.kind !== "import" || !s.importPath) continue;
     const lib = importedScope(s, path, report, libs);
@@ -440,6 +524,8 @@ function buildFileScope(path: string, source: string, tree: SyntaxTree, report: 
       }
       const gradient = lib.gradients.get(from);
       if (gradient && !own.gradients.has(as)) scope.gradients.set(as, gradient);
+      const pattern = lib.patterns.get(from);
+      if (pattern && !own.patterns.has(as)) scope.patterns.set(as, pattern);
       const clip = lib.clips.get(from);
       if (clip && !own.clips.has(as)) scope.clips.set(as, clip);
     };
@@ -563,7 +649,7 @@ function galleryModel(top: Statement[], scope: FileScope, ctx: Ctx, hidden: Set<
   // Lines that use imported shapes come after the library's own shapes.
   for (const l of lines) if (!placed.has(l) && !hidden.has(l.keyword)) add(l, l.keyword, false);
 
-  return { frame: { ...DEFAULT_FRAME, infinite: true }, roots, gradients: ctx.usedGradients, gallery };
+  return { frame: { ...DEFAULT_FRAME, infinite: true }, roots, gradients: ctx.usedGradients, patterns: ctx.usedPatterns, gallery };
 }
 
 /** `database()` for a custom shape without a line in `preview()`. It points at the definition. */
@@ -622,14 +708,14 @@ function importedScope(s: Statement, path: string, report: Diagnostics, libs: Li
   return lib;
 }
 
-/** True when a file defines or imports `name` (a custom shape, style, gradient or clip). */
+/** True when a file defines or imports `name` (a custom shape, style, gradient, pattern or clip). */
 function definedIn(scope: FileScope, name: string): boolean {
-  return scope.defs.has(name) || scope.styles.has(name) || scope.gradients.has(name) || scope.clips.has(name);
+  return scope.defs.has(name) || scope.styles.has(name) || scope.gradients.has(name) || scope.patterns.has(name) || scope.clips.has(name);
 }
 
 /** What `import *` brings in: the `export` list, or everything the library can see. */
 function exportedNames(scope: FileScope): Set<string> {
-  return scope.exports ?? new Set([...scope.defs.keys(), ...scope.styles.keys(), ...scope.gradients.keys(), ...scope.clips.keys()]);
+  return scope.exports ?? new Set([...scope.defs.keys(), ...scope.styles.keys(), ...scope.gradients.keys(), ...scope.patterns.keys(), ...scope.clips.keys()]);
 }
 
 function paramNames(def: Statement): string[] {
@@ -756,6 +842,7 @@ function expandInstance(stmt: Statement, def: ShapeDef, parent: Shape | null, na
     mainScope: ctx.mainScope,
     defStack: [...ctx.defStack, def],
     usedGradients: ctx.usedGradients,
+    usedPatterns: ctx.usedPatterns,
   };
   const shape = resolveShape(synthetic, parent, names, ctx, childCtx);
   if (!shape) return null;

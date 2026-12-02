@@ -18,6 +18,7 @@ Start with [Rect](Rect.md), then read [Common attributes](Common.md).
 | [Layer](Layer.md) | A group for one part of the drawing, at the top level only |
 | [Clip](Clip.md) | Show only part of a shape (`clip` + `clip-path`) |
 | [Gradient](Gradient.md) | A color blend, used as `fill` / `stroke` (`gradient` + `stop`) |
+| [Pattern](Pattern.md) | Hatching, a cross-hatch, a grid or dots, used as `fill` / `stroke` |
 | [Common](Common.md) | Attributes shared by all shapes |
 
 ## Conventions in these docs

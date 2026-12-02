@@ -17,10 +17,10 @@ export { libraryFile, libraryNameProblem } from "./syntax/library-name.js";
 export { toJsonCanvas, type JsonCanvas } from "./export/json-canvas.js";
 
 // What the language has: built-in shapes, their attributes, and path steps.
-export { GRADIENT, SHAPES, STOP, isShapeType, type ShapeType, type AttrSpec } from "./builtins/catalog.js";
+export { GRADIENT, PATTERN, SHAPES, STOP, isShapeType, type ShapeType, type AttrSpec } from "./builtins/catalog.js";
 export { compileSteps, PATH_STEPS, STEP_NAMES, stepSpec, type CompiledSteps, type StepSpec } from "./resolve/path-steps.js";
 
 // Types.
-export type { Shape, Model, Frame, GradientDef, Gallery } from "./resolve/resolve.js";
+export type { Shape, Model, Frame, GradientDef, PatternDef, Gallery } from "./resolve/resolve.js";
 export type { Box, Placed, FontSpec, TextMeasurer, Scene } from "./layout/layout.js";
 export type { SourceRange, SyntaxTree, Statement, Attr, Value, ImportName } from "./syntax/ast.js";
