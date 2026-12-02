@@ -71,7 +71,8 @@
   "peerDependencies": {
     "@codemirror/autocomplete": "^6.18.0",
     "@codemirror/state": "^6.5.0",
-    "@codemirror/view": "^6.36.0"
+    "@codemirror/view": "^6.36.0",
+    "@resvg/resvg-js": "^2.6.2"
   },
   "peerDependenciesMeta": {
     "@codemirror/autocomplete": {
@@ -82,6 +83,9 @@
     },
     "@codemirror/view": {
       "optional": true
+    },
+    "@resvg/resvg-js": {
+      "optional": true
     }
   },
   "devDependencies": {
@@ -90,6 +94,7 @@
     "@codemirror/lint": "^6.9.8",
     "@codemirror/state": "^6.7.6",
     "@codemirror/view": "^6.44.2",
+    "@resvg/resvg-js": "^2.6.2",
     "@types/node": "^24.19.2",
     "esbuild": "^0.28.2",
     "eslint": "^10.15.0",

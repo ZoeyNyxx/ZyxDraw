@@ -1,4 +1,4 @@
-// The `zyxd` command: check, render and inspect Zyxd drawings without an editor. `bin.ts` runs it.
+// The `zyxd` command: check, render, inspect and preview Zyxd drawings without an editor. `bin.ts` runs it.
 // With bin.ts, the only files in src/ that use Node or the file system.
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -11,16 +11,28 @@ const USAGE = `Usage:
   zyxd check <file.zyxd> [--json] [--library <folder>]
   zyxd render <file.zyxd> -o <out.svg> [--json] [--library <folder>]
   zyxd inspect <file.zyxd> [--library <folder>]
+  zyxd preview <file.zyxd> -o <out.png> [--scale 2] [--background <color>] [--json] [--library <folder>]
   zyxd --version
 
 check    prints the problems in a drawing. Exit code 1 when there is an error.
 render   writes the drawing as SVG and prints its problems. Exit code 1 when there is an error.
 inspect  prints the drawing's shapes, their boxes, connectors and problems as JSON (unstable:
          see "format"). Exit code 1 when there is an error.
+preview  writes the drawing as a PNG, to look at, and prints its problems. Needs the image
+         library: npm install @resvg/resvg-js. Exit code 1 when there is an error.
 
 --json            print the result as JSON
 --library <dir>   also look for imported libraries here, after the drawing's own folder
--o <file>         where render writes the SVG`;
+-o <file>         where render writes the SVG, or preview the PNG
+--scale <n>       preview: pixels per drawing unit (default 2, at most 8)
+--background <c>  preview: the color behind the drawing (default: the canvas background, or
+                  white); "none" keeps it transparent`;
+
+/** What `preview` says when the image library is not installed (ZoeyNyxx/zyxd#10). */
+export const NO_PNG_LIBRARY =
+  "zyxd preview needs the image library @resvg/resvg-js, which is not installed. Install it next to the package:\n" +
+  "  npm install @resvg/resvg-js\n" +
+  "(or npm install -g @resvg/resvg-js when zyxd is installed globally). The other commands work without it.";
 
 /** Exit codes: 0 no errors (warnings are fine), 1 the drawing has errors, 2 the command could not run. */
 const EXIT_OK = 0;
@@ -43,7 +55,36 @@ interface Args {
   file?: string;
   out?: string;
   library?: string;
+  scale?: string;
+  background?: string;
   json: boolean;
+}
+
+/**
+ * Turns an SVG into PNG bytes: `scale` pixels per drawing unit, `background` behind it (null:
+ * transparent). Made by `loadPngRenderer` from resvg, an optional dependency (ZoeyNyxx/zyxd#10).
+ */
+export type PngRenderer = (svg: string, scale: number, background: string | null) => Uint8Array;
+
+/** The PNG renderer, or null when @resvg/resvg-js is not installed. It is loaded only by `preview`. */
+export async function loadPngRenderer(): Promise<PngRenderer | null> {
+  let mod: typeof import("@resvg/resvg-js");
+  try {
+    mod = await import("@resvg/resvg-js");
+  } catch {
+    return null;
+  }
+  const { Resvg } = mod;
+  return (svg, scale, background) =>
+    new Resvg(svg, {
+      fitTo: { mode: "zoom", value: scale },
+      ...(background ? { background } : {}),
+      // The fonts of this computer. A drawing's text names no font, so it gets a plain sans-serif
+      // one, close to what ZyxDraw shows in Obsidian (each system has its own fonts).
+      font: { loadSystemFonts: true, defaultFontFamily: "Arial", sansSerifFamily: "Arial" },
+    })
+      .render()
+      .asPng();
 }
 
 function parseArgs(argv: string[]): Args | string {
@@ -54,6 +95,8 @@ function parseArgs(argv: string[]): Args | string {
     if (a === "--json") args.json = true;
     else if (a === "-o" || a === "--out") args.out = rest[++i];
     else if (a === "--library") args.library = rest[++i];
+    else if (a === "--scale") args.scale = rest[++i];
+    else if (a === "--background") args.background = rest[++i];
     else if (a.startsWith("-")) return `Unknown option: ${a}`;
     else if (args.file === undefined) args.file = a;
     else return `Only one file at a time: ${a}`;
@@ -84,8 +127,14 @@ async function compileFile(file: string, library?: string): Promise<{ source: st
   return { source, result };
 }
 
-/** Checks (and with `out`, renders) one drawing. Throws only when a file can't be read or written. */
-export async function run(file: string, options: { out?: string; library?: string } = {}): Promise<CheckResult> {
+/**
+ * Checks (and with `out`, renders) one drawing: SVG, or PNG with `png`. Throws only when a file
+ * can't be read or written.
+ */
+export async function run(
+  file: string,
+  options: { out?: string; library?: string; png?: { render: PngRenderer; scale: number; background?: string } } = {},
+): Promise<CheckResult> {
   const { source, result } = await compileFile(file, options.library);
   const problems: Problem[] = problemsOf(source, result.diagnostics);
   const out: CheckResult = {
@@ -96,7 +145,14 @@ export async function run(file: string, options: { out?: string; library?: strin
     problems,
   };
   if (options.out !== undefined) {
-    writeFileSync(options.out, result.svg);
+    if (options.png) {
+      // The canvas's own background, else white, so the drawing reads well in any image viewer.
+      const asked = options.png.background;
+      const background = asked === "none" ? null : (asked ?? result.scene.frame.background ?? "white");
+      writeFileSync(options.out, options.png.render(result.svg, options.png.scale, background));
+    } else {
+      writeFileSync(options.out, result.svg);
+    }
     out.output = options.out;
   }
   return out;
@@ -117,7 +173,12 @@ function version(): string {
 }
 
 /** Runs the command. Returns the exit code. */
-export async function main(argv: string[], print = (s: string) => console.log(s), printError = (s: string) => console.error(s)): Promise<number> {
+export async function main(
+  argv: string[],
+  print = (s: string) => console.log(s),
+  printError = (s: string) => console.error(s),
+  loadRenderer: () => Promise<PngRenderer | null> = loadPngRenderer,
+): Promise<number> {
   if (argv[0] === "--version" || argv[0] === "-v") {
     print(version());
     return EXIT_OK;
@@ -132,10 +193,12 @@ export async function main(argv: string[], print = (s: string) => console.log(s)
     return EXIT_USAGE;
   };
   if (typeof args === "string") return fail(args);
-  if (!["check", "render", "inspect"].includes(args.command)) return fail(`Unknown command: ${args.command}`);
+  if (!["check", "render", "inspect", "preview"].includes(args.command)) return fail(`Unknown command: ${args.command}`);
   if (args.file === undefined) return fail(`${args.command} needs a .zyxd file`);
   if (args.command === "render" && args.out === undefined) return fail("render needs -o <out.svg>");
-  if (args.command !== "render" && args.out !== undefined) return fail(`${args.command} writes no file: use render for -o`);
+  if (args.command === "preview" && args.out === undefined) return fail("preview needs -o <out.png>");
+  if (args.command !== "preview" && (args.scale !== undefined || args.background !== undefined)) return fail("--scale and --background are for preview");
+  if (args.command !== "render" && args.command !== "preview" && args.out !== undefined) return fail(`${args.command} writes no file: use render or preview for -o`);
 
   if (args.command === "inspect") {
     // Always JSON: it is for scripts and agents (`--json` is accepted and changes nothing).
@@ -150,9 +213,21 @@ export async function main(argv: string[], print = (s: string) => console.log(s)
     }
   }
 
+  let png: { render: PngRenderer; scale: number; background?: string } | undefined;
+  if (args.command === "preview") {
+    const scale = args.scale === undefined ? 2 : Number(args.scale);
+    if (!(scale > 0 && scale <= 8)) return fail("--scale takes a number above 0, at most 8");
+    const render = await loadRenderer();
+    if (!render) {
+      printError(NO_PNG_LIBRARY);
+      return EXIT_USAGE;
+    }
+    png = { render, scale, background: args.background };
+  }
+
   let result: CheckResult;
   try {
-    result = await run(args.file, { out: args.out, library: args.library });
+    result = await run(args.file, { out: args.out, library: args.library, png });
   } catch (e) {
     printError(e instanceof Error ? e.message : String(e));
     return EXIT_USAGE;

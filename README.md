@@ -97,7 +97,7 @@ Also here: `AttributesForm` (every attribute of the selected shape), `LayersView
 
 ## The `zyxd` command
 
-Check, render and inspect drawings from a terminal, a script or an AI agent. Without installing anything:
+Check, render, inspect and preview drawings from a terminal, a script or an AI agent. Without installing anything:
 
 ```sh
 npx @zoeynyxx/zyxd check drawing.zyxd
@@ -113,6 +113,7 @@ zyxd check drawing.zyxd
 
 - `check` prints each problem as `file:line:column: severity code: message`.
 - `render` writes the SVG and prints the problems.
+- `preview` writes the drawing as a PNG (`-o drawing.png`, `--scale 2` by default, `--background` to change or `none` to drop the canvas color) and prints the problems, so an AI that can see images can check how it looks. It needs the image library [`@resvg/resvg-js`](https://www.npmjs.com/package/@resvg/resvg-js), an optional dependency of about 4 MB: run `npm install @resvg/resvg-js` once. Without it, `preview` says so and the other commands work as usual. Text uses the computer's own fonts.
 - `inspect` prints the drawing's structure as JSON: every shape with its name, type, the line it is written on and its box in the drawing's own numbers (after anchors, groups and rotation), which group and layer it is in and whether it is hidden; the words of texts and labels; the text values given to custom shapes; connectors with what they join and their two ends; and the problems. The parts of a custom shape are not listed, only its use. The JSON's shape is **unstable** while `format` is `zyxd-inspect/0`. In code: `inspect(source, compile(source))`.
 - `--json` prints the result as JSON, for scripts and agents.
 - A misspelled name gets a likely fix: `Unknown shape \`apii\`. Did you mean \`api\`?`. In JSON, the problem also has a `suggestion` with the name to write and where the misspelled one is.

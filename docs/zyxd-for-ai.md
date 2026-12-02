@@ -368,7 +368,14 @@ To see the drawing, render it to SVG:
 npx @zoeynyxx/zyxd render drawing.zyxd -o drawing.svg
 ```
 
-The SVG is a plain image file. If you can look at images, turn it into a PNG with a tool you already have (a headless browser, or an SVG converter) and look at it: labels inside their boxes, arrows going the right way, nothing outside the canvas. A command that writes the PNG itself is planned.
+The SVG is a plain image file. If you can look at images, write a PNG and look at it: labels inside their boxes, arrows going the right way, nothing outside the canvas.
+
+```sh
+npm install @resvg/resvg-js
+npx @zoeynyxx/zyxd preview drawing.zyxd -o drawing.png
+```
+
+`preview` needs that image library once (the other commands don't). It prints the problems like `check`, and writes the PNG at twice the size (`--scale 1` to `8`). Text is drawn with this computer's fonts, so it can look a little different from ZyxDraw.
 
 To know where everything is, for example after a person has dragged shapes around, inspect it:
 

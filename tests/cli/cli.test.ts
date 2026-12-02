@@ -83,6 +83,49 @@ describe("zyxd check", () => {
   });
 });
 
+/** Width and height from a PNG's header. */
+function pngSize(path: string): { width: number; height: number } {
+  const b = readFileSync(path);
+  expect(b.subarray(0, 8).toString("hex")).toBe("89504e470d0a1a0a"); // the PNG signature
+  return { width: b.readUInt32BE(16), height: b.readUInt32BE(20) };
+}
+
+const hasResvg = await import("@resvg/resvg-js").then(() => true, () => false);
+
+describe("zyxd preview (ZoeyNyxx/zyxd#10)", () => {
+  it.skipIf(!hasResvg)("writes a PNG at twice the size, or at --scale", async () => {
+    const f = file("good.zyxd", GOOD);
+    const out = join(dir, "good.png");
+    const r = await run("preview", f, "-o", out);
+    expect(r.code).toBe(0);
+    expect(r.out).toContain(`0 errors, 0 warnings. Wrote ${out}`);
+    expect(pngSize(out)).toEqual({ width: 400, height: 200 }); // canvas 200 × 100
+    expect((await run("preview", f, "-o", out, "--scale", "1", "--background", "none")).code).toBe(0);
+    expect(pngSize(out)).toEqual({ width: 200, height: 100 });
+  });
+
+  it.skipIf(!hasResvg)("still writes the PNG of a drawing with errors, with exit code 1", async () => {
+    const out = join(dir, "bad.png");
+    expect((await run("preview", file("bad.zyxd", BAD), "-o", out)).code).toBe(1);
+    expect(existsSync(out)).toBe(true);
+  });
+
+  it("says how to install the image library when it is missing", async () => {
+    let err = "";
+    const code = await main(["preview", file("good.zyxd", GOOD), "-o", join(dir, "x.png")], () => {}, (s) => (err += s), () => Promise.resolve(null));
+    expect(code).toBe(2);
+    expect(err).toContain("npm install @resvg/resvg-js");
+  });
+
+  it("refuses a missing -o, a wrong --scale, and preview options on other commands", async () => {
+    const f = file("good.zyxd", GOOD);
+    expect((await run("preview", f)).code).toBe(2);
+    expect((await run("preview", f, "-o", join(dir, "x.png"), "--scale", "0")).code).toBe(2);
+    expect((await run("preview", f, "-o", join(dir, "x.png"), "--scale", "20")).code).toBe(2);
+    expect((await run("check", f, "--scale", "2")).code).toBe(2);
+  });
+});
+
 describe("zyxd render", () => {
   it("writes the SVG", async () => {
     const out = join(dir, "good.svg");
