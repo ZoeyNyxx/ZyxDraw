@@ -1,6 +1,6 @@
 {
   "name": "@zoeynyxx/zyxd",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Zyxd, drawing as text: a small, readable language that compiles to plain SVG, with text edits for two-way editors.",
   "keywords": [
     "zyxd",
@@ -32,6 +32,10 @@
       "types": "./dist/edit.d.ts",
       "default": "./dist/edit.js"
     },
+    "./editor": {
+      "types": "./dist/editor/index.d.ts",
+      "default": "./dist/editor/index.js"
+    },
     "./package.json": "./package.json"
   },
   "bin": {
@@ -52,13 +56,29 @@
   },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
-    "typecheck": "tsc --noEmit && tsc --noEmit -p site",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p src/editor && tsc --noEmit -p tests/editor && tsc --noEmit -p site",
     "test": "vitest run",
     "test:watch": "vitest",
     "lint": "eslint .",
     "prepublishOnly": "npm run typecheck && npm run lint && npm test && npm run build",
     "site:build": "node site/build.mjs",
     "site:serve": "node site/build.mjs --serve"
+  },
+  "peerDependencies": {
+    "@codemirror/autocomplete": "^6.18.0",
+    "@codemirror/state": "^6.5.0",
+    "@codemirror/view": "^6.36.0"
+  },
+  "peerDependenciesMeta": {
+    "@codemirror/autocomplete": {
+      "optional": true
+    },
+    "@codemirror/state": {
+      "optional": true
+    },
+    "@codemirror/view": {
+      "optional": true
+    }
   },
   "devDependencies": {
     "@codemirror/autocomplete": "^6.20.4",

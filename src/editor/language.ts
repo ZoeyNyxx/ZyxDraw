@@ -1,10 +1,7 @@
-/**
- * Syntax colors and autocomplete for the demo page, copied from the plugin
- * (ZyxDraw/src/plugin/language.ts). Step 2 of ZoeyNyxx/zyxd#6 moves the editor into the package.
- */
+/** Syntax colors and autocomplete for a Zyxd text editor (CodeMirror 6). */
 import { autocompletion, type Completion, type CompletionContext, type CompletionResult } from "@codemirror/autocomplete";
 import { EditorState, type Extension } from "@codemirror/state";
-import { GRADIENT, PATTERN, SHAPES, STEP_NAMES, STOP, isShapeType, stepSpec, type AttrSpec } from "../../src/index.js";
+import { GRADIENT, PATTERN, SHAPES, STEP_NAMES, STOP, isShapeType, stepSpec, type AttrSpec } from "../index.js";
 import { zyxHighlighting } from "./highlight.js";
 
 const BUILTINS = Object.keys(SHAPES);

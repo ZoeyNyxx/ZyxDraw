@@ -22,7 +22,7 @@ export default defineConfig([
     // The language must run in every host: no Node, no file system, no DOM.
     // Only the command (cli.ts, bin.ts) may use Node.
     files: ["src/**/*.ts"],
-    ignores: ["src/cli.ts", "src/bin.ts"],
+    ignores: ["src/cli.ts", "src/bin.ts", "src/editor/**"],
     rules: {
       "no-restricted-imports": [
         "error",
@@ -36,6 +36,24 @@ export default defineConfig([
         },
       ],
       "no-restricted-globals": ["error", "document", "window", "navigator", "localStorage", "process"],
+    },
+  },
+  {
+    // The editor (`/editor`) runs in browsers: the DOM is fine, Node is not.
+    files: ["src/editor/**/*.ts"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: ["fs", "path", "node:*", "**/cli.js", "**/bin.js"],
+              message: "The editor runs in browsers: no Node, no file system.",
+            },
+          ],
+        },
+      ],
+      "no-restricted-globals": ["error", "process"],
     },
   },
 ]);

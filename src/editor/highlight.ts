@@ -1,13 +1,14 @@
 /**
- * Syntax colors for the demo page, copied from the plugin (ZyxDraw/src/plugin/highlight.ts).
- * Step 2 of ZoeyNyxx/zyxd#6 moves the editor into the package, and both then use one copy.
+ * Syntax colors for a Zyxd text editor.
  *
  * A small scanner marks token ranges, and a CodeMirror view plugin adds a CSS class to each
- * (`zyxdraw-tok-keyword`, ...). style.css colors them.
+ * (`zyxdraw-tok-keyword`, ...). The host's CSS colors them (the plugin with the theme's code colors).
+ * This only depends on `@codemirror/view` (no language package), which keeps it independent
+ * of how Obsidian ships CodeMirror's language and highlighting modules.
  */
 import { RangeSetBuilder, type Extension } from "@codemirror/state";
 import { Decoration, ViewPlugin, type DecorationSet, type EditorView, type ViewUpdate } from "@codemirror/view";
-import { SHAPES, STEP_NAMES } from "../../src/index.js";
+import { SHAPES, STEP_NAMES } from "../index.js";
 
 export type TokenClass = "keyword" | "type" | "def" | "property" | "string" | "number" | "atom" | "comment" | "operator" | "variable";
 
@@ -147,6 +148,35 @@ function build(view: EditorView): DecorationSet {
   return builder.finish();
 }
 
+/** Ranges of the content of ```zyxd (or ~~~zyxd) fenced blocks in a markdown document. */
+export function zyxdCodeBlocks(text: string): { from: number; to: number }[] {
+  const blocks: { from: number; to: number }[] = [];
+  const open = /^[ \t]*(`{3,}|~{3,})[ \t]*zyxd\b[^\n]*$/gm;
+  let m: RegExpExecArray | null;
+  while ((m = open.exec(text)) !== null) {
+    const from = Math.min(text.length, m.index + m[0].length + 1);
+    const fence = m[1];
+    const close = new RegExp(`^[ \\t]*${fence[0] === "`" ? "`" : "~"}{${fence.length},}[ \\t]*$`, "gm");
+    close.lastIndex = from;
+    const c = close.exec(text);
+    const to = c ? c.index : text.length;
+    blocks.push({ from, to });
+    open.lastIndex = c ? c.index + c[0].length : text.length;
+  }
+  return blocks;
+}
+
+function buildCodeBlocks(view: EditorView): DecorationSet {
+  const builder = new RangeSetBuilder<Decoration>();
+  const text = view.state.doc.toString();
+  for (const block of zyxdCodeBlocks(text)) {
+    for (const t of scanHighlights(text.slice(block.from, block.to))) {
+      if (t.to > t.from) builder.add(block.from + t.from, block.from + t.to, MARKS[t.cls]);
+    }
+  }
+  return builder.finish();
+}
+
 function highlighter(fn: (view: EditorView) => DecorationSet): Extension {
   return ViewPlugin.fromClass(
     class {
@@ -167,3 +197,7 @@ export function zyxHighlighting(): Extension {
   return highlighter(build);
 }
 
+/** Highlighting for ```zyxd blocks inside Obsidian's markdown editor. */
+export function zyxCodeBlockHighlighting(): Extension {
+  return highlighter(buildCodeBlocks);
+}

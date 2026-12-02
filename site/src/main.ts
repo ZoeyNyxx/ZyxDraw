@@ -1,5 +1,6 @@
 /**
- * The online demo (ZoeyNyxx/zyxd#6, step 1): the text on the left, the drawing on the right.
+ * The online demo (ZoeyNyxx/zyxd#6): the text on the left, the drawing on the right.
+ * The text editor and the drawing helpers are the plugin's own, from `src/editor` (`/editor`).
  * A static page: no server, no account. The drawing is kept in this browser (`localStorage`),
  * and a share link carries it in the URL.
  */
@@ -7,10 +8,10 @@ import { defaultKeymap, history, historyKeymap, indentWithTab, toggleComment } f
 import { linter, lintGutter, type Diagnostic as CmDiagnostic } from "@codemirror/lint";
 import { EditorState, Transaction } from "@codemirror/state";
 import { EditorView, drawSelection, highlightActiveLine, keymap, lineNumbers } from "@codemirror/view";
-import { compileWithImports, type CompileResult, type FontSpec, type TextMeasurer } from "../../src/index.js";
+import { createCanvasMeasurer, mountSvg, renderDiagnostics, svgToPng, zyxLanguageSupport } from "../../src/editor/index.js";
+import { compileWithImports, type CompileResult } from "../../src/index.js";
 import { EXAMPLE_TEXT } from "./examples.js";
 import { exampleFromHash } from "./examples-list.js";
-import { zyxLanguageSupport } from "./language.js";
 import { decodeShare, encodeShare } from "./share.js";
 
 const STORE_KEY = "zyxd-demo:text";
@@ -18,7 +19,7 @@ const DEFAULT_EXAMPLE = "first";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const drawingEl = $<HTMLDivElement>("drawing");
-const problemsEl = $<HTMLUListElement>("problems");
+const problemsEl = $<HTMLDivElement>("problems");
 const noticeEl = $<HTMLDivElement>("notice");
 const examplesEl = $<HTMLSelectElement>("examples");
 const toastEl = $<HTMLDivElement>("toast");
@@ -26,20 +27,7 @@ const toastEl = $<HTMLDivElement>("toast");
 // ---- compiling ---------------------------------------------------------------------------
 
 /** Measures text with the browser's fonts, so text fits its shapes as in Obsidian. */
-function canvasMeasurer(): TextMeasurer {
-  const ctx = document.createElement("canvas").getContext("2d");
-  return {
-    measure(text: string, font: FontSpec) {
-      const lines = text.split("\n");
-      const height = lines.length * font.size * 1.2;
-      if (!ctx) return { width: Math.max(...lines.map((l) => l.length)) * font.size * 0.6, height };
-      ctx.font = `${font.style ?? "normal"} ${font.weight ?? "normal"} ${font.size}px ${font.family ?? "sans-serif"}`;
-      return { width: Math.max(...lines.map((l) => ctx.measureText(l).width)), height };
-    },
-  };
-}
-
-const measurer = canvasMeasurer();
+const measurer = createCanvasMeasurer();
 /** The demo has no libraries yet: every import is "not found", and the page says why. */
 const noLibraries = () => Promise.resolve(null);
 let pending: { source: string; promise: Promise<CompileResult> } | null = null;
@@ -61,14 +49,13 @@ async function renderDrawing(source: string): Promise<void> {
   const version = ++renderVersion;
   const result = await compile(source);
   if (version !== renderVersion) return;
-  const doc = new DOMParser().parseFromString(result.svg, "image/svg+xml");
-  drawingEl.replaceChildren();
-  if (!doc.querySelector("parsererror")) {
-    const svg = document.importNode(doc.documentElement, true) as unknown as SVGSVGElement;
-    drawingEl.appendChild(svg);
-    fitDrawing();
-  }
-  renderProblems(source, result);
+  mountSvg(drawingEl, result.svg);
+  fitDrawing();
+  renderDiagnostics(problemsEl, source, result.diagnostics, (offset) => {
+    const at = Math.min(offset, editor.state.doc.length);
+    editor.dispatch({ selection: { anchor: at }, effects: EditorView.scrollIntoView(at, { y: "center" }) });
+    editor.focus();
+  });
   noticeEl.hidden = !/^[ \t]*import\b/m.test(source);
   fitDrawing(); // again, now that the problems and the notice take their room
 }
@@ -91,27 +78,6 @@ function fitDrawing(): void {
 }
 
 window.addEventListener("resize", fitDrawing);
-
-function renderProblems(source: string, result: CompileResult): void {
-  problemsEl.replaceChildren();
-  for (const d of result.diagnostics) {
-    const item = document.createElement("li");
-    item.className = `problem is-${d.severity}`;
-    const line = document.createElement("span");
-    line.className = "problem-line";
-    line.textContent = `Line ${source.slice(0, d.range.start).split("\n").length}`;
-    const code = document.createElement("span");
-    code.className = "problem-code";
-    code.textContent = d.code;
-    item.append(line, ` ${d.message} `, code);
-    item.addEventListener("click", () => {
-      const at = Math.min(d.range.start, editor.state.doc.length);
-      editor.dispatch({ selection: { anchor: at }, effects: EditorView.scrollIntoView(at, { y: "center" }) });
-      editor.focus();
-    });
-    problemsEl.appendChild(item);
-  }
-}
 
 // ---- the text ----------------------------------------------------------------------------
 
@@ -228,27 +194,6 @@ function download(blob: Blob, name: string): void {
   a.download = name;
   a.click();
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
-
-/** An SVG string to a PNG through a canvas (the same way as the plugin's export). */
-async function svgToPng(svg: string, scale: number, background: string | null): Promise<Blob> {
-  const width = Number(/<svg[^>]*\swidth="([\d.]+)"/.exec(svg)?.[1] ?? 400);
-  const height = Number(/<svg[^>]*\sheight="([\d.]+)"/.exec(svg)?.[1] ?? 300);
-  const img = new Image();
-  img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
-  await img.decode();
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.round(width * scale);
-  canvas.height = Math.round(height * scale);
-  const ctx = canvas.getContext("2d");
-  if (!ctx) throw new Error("Canvas is not available");
-  ctx.scale(scale, scale);
-  if (background) {
-    ctx.fillStyle = background;
-    ctx.fillRect(0, 0, width, height);
-  }
-  ctx.drawImage(img, 0, 0, width, height);
-  return new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("no image"))), "image/png"));
 }
 
 let toastTimer = 0;

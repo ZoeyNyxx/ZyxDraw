@@ -136,13 +136,16 @@ button:hover, select:hover { border-color: var(--accent); }
   font-size: 14px;
 }
 
-.problems { margin: 0; padding: 0; list-style: none; font-size: 13px; }
-.problem { padding: 4px 8px; border-radius: 4px; cursor: pointer; }
-.problem:hover { background: var(--surface); }
-.problem-line { font-weight: 600; }
-.problem.is-error .problem-line { color: var(--error); }
-.problem.is-warning .problem-line { color: var(--warning); }
-.problem-code { color: var(--muted); font-family: ui-monospace, monospace; }
+/* The problem list is the plugin's (renderDiagnostics in src/editor/dom.ts), with its classes. */
+.problems { font-size: 13px; }
+.problems ul { margin: 0; padding: 0; list-style: none; }
+.zyxdraw-problem { padding: 4px 8px; border-radius: 4px; }
+.zyxdraw-problem.is-clickable { cursor: pointer; }
+.zyxdraw-problem:hover { background: var(--surface); }
+.zyxdraw-problem-line { font-weight: 600; }
+.zyxdraw-problem.is-error .zyxdraw-problem-line { color: var(--error); }
+.zyxdraw-problem.is-warning .zyxdraw-problem-line { color: var(--warning); }
+.zyxdraw-problem-code { color: var(--muted); font-family: ui-monospace, monospace; }
 
 /* ---- footer ---- */
 

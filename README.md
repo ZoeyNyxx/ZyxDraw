@@ -74,6 +74,26 @@ const newText = applyEdits(text, edits);
 
 This entry point is unstable: names and arguments can change in any 0.x release.
 
+## Editor: `@zoeynyxx/zyxd/editor`
+
+The parts of a Zyxd editor for browsers, shared by the Obsidian plugin and the [online demo](https://zoeynyxx.github.io/zyxd/):
+
+- `zyxLanguageSupport()`: syntax colors, suggestions and the `#` comment marker for a [CodeMirror 6](https://codemirror.net/) text editor. Tokens get classes like `zyxdraw-tok-keyword`; your CSS colors them.
+- `mountSvg`, `renderDiagnostics`: show a drawing and its list of problems in an element.
+- `createCanvasMeasurer()`: measures text with the browser's fonts, for `compile`'s `measurer` option.
+- `svgToPng`: a PNG of a drawing.
+
+CodeMirror is a peer dependency: install `@codemirror/state`, `@codemirror/view` and `@codemirror/autocomplete` yourself, so the page has one copy. The rest of the package doesn't need them.
+
+```ts
+import { EditorView } from "@codemirror/view";
+import { zyxLanguageSupport } from "@zoeynyxx/zyxd/editor";
+
+new EditorView({ parent: document.body, doc: text, extensions: [zyxLanguageSupport()] });
+```
+
+The drawing area moves here next ([#6](https://github.com/ZoeyNyxx/zyxd/issues/6)). This entry point is unstable too.
+
 ## The `zyxd` command
 
 Check and render drawings from a terminal, a script or an AI agent. Without installing anything:
