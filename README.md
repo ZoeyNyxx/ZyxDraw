@@ -113,6 +113,7 @@ zyxd check drawing.zyxd
 - `check` prints each problem as `file:line:column: severity code: message`.
 - `render` writes the SVG and prints the problems.
 - `--json` prints the result as JSON, for scripts and agents.
+- A misspelled name gets a likely fix: `Unknown shape \`apii\`. Did you mean \`api\`?`. In JSON, the problem also has a `suggestion` with the name to write and where the misspelled one is.
 - `--library <folder>` also looks for imported libraries there, after the drawing's own folder.
 - The exit code is 0 when there are no errors (warnings are fine), 1 when the drawing has errors, and 2 when the command could not run.
 

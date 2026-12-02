@@ -192,3 +192,5 @@ note is rect(x=20, y=20, width=120, height=60, fill=lightyellow, shadow=8)
 | `rect(width=10, shadow=-2)` | the size cannot be below 0 |
 | `rect(width=10, shadow=10%)` | the size is in pixels, not percent |
 | `rect(width=10, display=hidden)` | `display` takes only `inline` or `none` |
+| `rect(width=10, stroek=red)` | unknown attribute `stroek`. Did you mean `stroke`? |
+| `rect(width=10, display=nonee)` | `display` must be one of: inline, none. Did you mean `none`? |

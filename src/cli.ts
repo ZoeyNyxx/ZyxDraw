@@ -32,6 +32,8 @@ export interface Problem {
   column: number;
   endLine: number;
   endColumn: number;
+  /** "Did you mean" (ZoeyNyxx/zyxd#7): the name to write, and where the misspelled one is (1-based). */
+  suggestion?: { text: string; line: number; column: number; endLine: number; endColumn: number };
 }
 
 export interface CheckResult {
@@ -96,7 +98,13 @@ export async function run(file: string, options: { out?: string; library?: strin
   const problems = result.diagnostics.map((d): Problem => {
     const start = lineColumn(source, d.range.start);
     const end = lineColumn(source, d.range.end);
-    return { severity: d.severity, code: d.code, message: d.message, ...start, endLine: end.line, endColumn: end.column };
+    const problem: Problem = { severity: d.severity, code: d.code, message: d.message, ...start, endLine: end.line, endColumn: end.column };
+    if (d.suggestion) {
+      const from = lineColumn(source, d.suggestion.range.start);
+      const to = lineColumn(source, d.suggestion.range.end);
+      problem.suggestion = { text: d.suggestion.text, ...from, endLine: to.line, endColumn: to.column };
+    }
+    return problem;
   });
   const out: CheckResult = {
     file,

@@ -1,4 +1,5 @@
-import { Code, Diagnostics } from "../diagnostics.js";
+import { Code, Diagnostics, type DidYouMean } from "../diagnostics.js";
+import { closest } from "../suggest.js";
 import { pathBounds, pointsBounds, type Bounds } from "../geometry.js";
 import type { Frame, Gallery, GradientDef, Len, Model, PatternDef, RAttr, Shape } from "../resolve/resolve.js";
 import type { SourceRange } from "../syntax/ast.js";
@@ -416,6 +417,39 @@ class Engine {
    * Inside a custom shape's body, the search stops at the instance (the body cannot see out).
    * Inner parts of an imported custom shape are private.
    */
+/**
+   * "Did you mean" for a name `lookup` did not find (ZoeyNyxx/zyxd#7): the names it could have
+   * found, from the same scopes in the same order. In `a.b`, the first part that is not found is
+   * the one corrected.
+   */
+  private closestPath(from: Shape, path: string): DidYouMean | null {
+    const parts = path.split(".");
+    let scope: Shape | null = from.parent;
+    let found: Shape | undefined;
+    const visible: string[] = [];
+    for (;;) {
+      const list = scope ? scope.children : this.model.roots;
+      for (const c of list) if (c.name) visible.push(c.name);
+      found = list.find((c) => c.name === parts[0]);
+      if (found || !scope || scope.instanceOf) break;
+      scope = scope.parent;
+    }
+    if (!found) {
+      const head = closest(parts[0], visible);
+      return head ? { wrong: path, text: [head, ...parts.slice(1)].join(".") } : null;
+    }
+    let at: Shape = found;
+    for (let i = 1; i < parts.length; i++) {
+      const next: Shape | undefined = at.children.find((c) => c.name === parts[i]);
+      if (!next) {
+        const fix = closest(parts[i], at.children.flatMap((c) => (c.name ? [c.name] : [])));
+        return fix ? { wrong: path, text: [...parts.slice(0, i), fix, ...parts.slice(i + 1)].join(".") } : null;
+      }
+      at = next;
+    }
+    return null;
+  }
+
   private lookup(from: Shape, path: string, range: SourceRange, allowLine = false): Shape | null {
     const [head, ...rest] = path.split(".");
     let scope: Shape | null = from.parent;
@@ -435,7 +469,7 @@ class Engine {
       found = found.children.find((c) => c.name === part);
     }
     if (!found) {
-      this.diags.error(Code.UnknownShape, `Unknown shape \`${path}\``, range);
+      this.diags.error(Code.UnknownShape, `Unknown shape \`${path}\``, range, this.closestPath(from, path));
       return null;
     }
     if (found.type === "line" && !allowLine) {

@@ -1,5 +1,7 @@
 import { GRADIENT, PATTERN, isShapeType, POSITION_ATTRS, SHAPES, STOP, type AttrSpec, type ShapeSpec, type ShapeType } from "../builtins/catalog.js";
-import { Code, Diagnostics, ScopedDiagnostics } from "../diagnostics.js";
+import { CSS_COLOR_WORDS } from "../builtins/colors.js";
+import { Code, Diagnostics, ScopedDiagnostics, type DidYouMean } from "../diagnostics.js";
+import { closest } from "../suggest.js";
 import { parsePath, parsePoints, type PathCommand } from "../geometry.js";
 import type { Attr, Expr, SourceRange, Statement, SyntaxTree, Value } from "../syntax/ast.js";
 import { parse, parseCalculation } from "../syntax/parser.js";
@@ -253,6 +255,19 @@ interface Ctx {
  * A paint value: the name of a gradient or a pattern becomes `url(#id)` (it is then written to
  * the SVG); anything else (a color) is kept.
  */
+/**
+ * A name in `fill` or `stroke` that is not a color, gradient or pattern, but close to a gradient
+ * or pattern: likely a typo (ZoeyNyxx/zyxd#7). A warning, since the drawing still draws.
+ */
+function checkPaintName(value: string, range: SourceRange, ctx: Ctx): void {
+  if (!/^[A-Za-z][\w-]*$/.test(value) || CSS_COLOR_WORDS.has(value.toLowerCase())) return;
+  const has = (name: string) => ctx.scope.gradients.has(name) || ctx.mainScope.gradients.has(name) || ctx.scope.patterns.has(name) || ctx.mainScope.patterns.has(name);
+  if (has(value)) return;
+  const names = [...ctx.scope.gradients.keys(), ...ctx.mainScope.gradients.keys(), ...ctx.scope.patterns.keys(), ...ctx.mainScope.patterns.keys()];
+  const guess = didYouMean(value, names);
+  if (guess) ctx.diags.warning(Code.InvalidValue, `\`${value}\` is not a color, gradient or pattern`, range, guess);
+}
+
 function paintValue(value: string, ctx: Ctx): string {
   const gradient = ctx.scope.gradients.get(value) ?? ctx.mainScope.gradients.get(value);
   const pattern = gradient ? undefined : (ctx.scope.patterns.get(value) ?? ctx.mainScope.patterns.get(value));
@@ -285,7 +300,7 @@ function collectPatterns(top: Statement[], diags: Diagnostics): Map<string, Patt
     for (const a of s.attrs) {
       const attrSpec = PATTERN.attrs[a.name];
       if (!attrSpec) {
-        diags.error(Code.UnknownAttribute, `Unknown attribute ${code(a.name)} for ${code("pattern")} (it takes ${Object.keys(PATTERN.attrs).map(code).join(", ")})`, a.nameRange);
+        diags.error(Code.UnknownAttribute, `Unknown attribute ${code(a.name)} for ${code("pattern")} (it takes ${Object.keys(PATTERN.attrs).map(code).join(", ")})`, a.nameRange, didYouMean(a.name, Object.keys(PATTERN.attrs)));
         continue;
       }
       if (values.has(a.name)) {
@@ -345,7 +360,7 @@ function collectGradients(top: Statement[], diags: Diagnostics): Map<string, Gra
         const canonical = spec.aliases[a.name] ?? a.name;
         const attrSpec = spec.attrs[canonical];
         if (!attrSpec) {
-          diags.error(Code.UnknownAttribute, `Unknown attribute \`${a.name}\` for \`${what}\` (it takes ${Object.keys(spec.attrs).map((k) => `\`${k}\``).join(", ")})`, a.nameRange);
+          diags.error(Code.UnknownAttribute, `Unknown attribute \`${a.name}\` for \`${what}\` (it takes ${Object.keys(spec.attrs).map((k) => `\`${k}\``).join(", ")})`, a.nameRange, didYouMean(a.name, [...Object.keys(spec.attrs), ...Object.keys(spec.aliases)]));
           continue;
         }
         if (values.has(canonical)) {
@@ -535,7 +550,7 @@ function buildFileScope(path: string, source: string, tree: SyntaxTree, report: 
     }
     for (const n of s.importNames ?? []) {
       if (!definedIn(lib, n.name)) {
-        report.error(Code.ImportNotFound, `\`${n.name}\` is not defined in \`${name}\``, n.range);
+        report.error(Code.ImportNotFound, `\`${n.name}\` is not defined in \`${name}\``, n.range, didYouMean(n.name, exportedNames(lib)));
       } else if (lib.exports && !lib.exports.has(n.name)) {
         const list = [...lib.exports].map((e) => `\`${e}\``).join(", ");
         report.error(Code.ImportNotFound, `\`${n.name}\` is not exported by \`${name}\`. It exports: ${list}`, n.range);
@@ -580,7 +595,7 @@ function buildFileScope(path: string, source: string, tree: SyntaxTree, report: 
     scope.exports ??= new Set();
     for (const n of s.exportNames ?? []) {
       if (definedIn(scope, n.name)) scope.exports.add(n.name);
-      else report.error(Code.Export, `\`${n.name}\` is not defined in this library`, n.range);
+      else report.error(Code.Export, `\`${n.name}\` is not defined in this library`, n.range, didYouMean(n.name, allNames(scope)));
     }
   }
 
@@ -592,7 +607,13 @@ function buildFileScope(path: string, source: string, tree: SyntaxTree, report: 
       continue;
     }
     if (!scope.defs.has(line.keyword)) {
-      report.error(Code.UnknownType, `Unknown custom shape \`${line.keyword}\` (define it with \`${line.keyword} is shape(...):\` or import it)`, line.keywordRange);
+      const guess = didYouMean(line.keyword, scope.defs.keys());
+      report.error(
+        Code.UnknownType,
+        guess ? `Unknown custom shape \`${line.keyword}\`` : `Unknown custom shape \`${line.keyword}\` (define it with \`${line.keyword} is shape(...):\` or import it)`,
+        line.keywordRange,
+        guess,
+      );
       continue;
     }
     if (line.hasBlock) report.error(Code.ChildrenNotAllowed, "A line in `preview()` cannot have children", line.range);
@@ -713,6 +734,17 @@ function definedIn(scope: FileScope, name: string): boolean {
   return scope.defs.has(name) || scope.styles.has(name) || scope.gradients.has(name) || scope.patterns.has(name) || scope.clips.has(name);
 }
 
+/** Every name a file defines or imports. */
+function allNames(scope: FileScope): string[] {
+  return [...scope.defs.keys(), ...scope.styles.keys(), ...scope.gradients.keys(), ...scope.patterns.keys(), ...scope.clips.keys()];
+}
+
+/** "Did you mean" (ZoeyNyxx/zyxd#7): the closest known name, ready for `diags.error`. */
+function didYouMean(wrong: string, known: Iterable<string> | null | undefined): DidYouMean | null {
+  const text = known ? closest(wrong, known) : null;
+  return text ? { wrong, text } : null;
+}
+
 /** What `import *` brings in: the `export` list, or everything the library can see. */
 function exportedNames(scope: FileScope): Set<string> {
   return scope.exports ?? new Set([...scope.defs.keys(), ...scope.styles.keys(), ...scope.gradients.keys(), ...scope.patterns.keys(), ...scope.clips.keys()]);
@@ -754,7 +786,7 @@ function expandInstance(stmt: Statement, def: ShapeDef, parent: Shape | null, na
       groupAttrs.push(a);
     } else {
       const list = [...defaults.keys()].map((p) => `\`${p}\``).join(", ") || "none";
-      diags.error(Code.UnknownAttribute, `\`${a.name}\` is not a parameter of \`${def.name}\` (parameters: ${list})`, a.nameRange);
+      diags.error(Code.UnknownAttribute, `\`${a.name}\` is not a parameter of \`${def.name}\` (parameters: ${list})`, a.nameRange, didYouMean(a.name, [...defaults.keys(), ...INSTANCE_ATTRS]));
     }
   }
   for (const extra of stmt.args) unexpectedPositional(extra, diags);
@@ -901,7 +933,7 @@ function resolveCanvas(top: Statement[], diags: Diagnostics): Frame {
   for (const a of canvas.attrs) {
     const spec = specs[a.name];
     if (!spec) {
-      diags.error(Code.UnknownAttribute, `Unknown attribute \`${a.name}\` for \`canvas\``, a.nameRange);
+      diags.error(Code.UnknownAttribute, `Unknown attribute \`${a.name}\` for \`canvas\``, a.nameRange, didYouMean(a.name, [...Object.keys(specs), "infinite"]));
       continue;
     }
     if (a.name === "image") {
@@ -946,10 +978,14 @@ function resolveShape(
       diags.error(Code.InvalidStep, `\`${stmt.keyword}\` is a step of a path: write it in the indented block under \`path(...):\``, stmt.keywordRange);
       return null;
     }
+    const guess = didYouMean(stmt.keyword, [...Object.keys(SHAPES), "layer", ...ctx.scope.defs.keys()]);
     diags.error(
       Code.UnknownType,
-      `Unknown shape type \`${stmt.keyword}\` (define it with \`${stmt.keyword} is shape(...):\` or import it)`,
+      guess
+        ? `Unknown shape type \`${stmt.keyword}\``
+        : `Unknown shape type \`${stmt.keyword}\` (define it with \`${stmt.keyword} is shape(...):\` or import it)`,
       stmt.keywordRange,
+      guess,
     );
     return null;
   }
@@ -976,7 +1012,7 @@ function resolveShape(
     if (!attrSpec) {
       const hint =
         type === "line" && POSITION_ATTRS.has(canonical) ? " (a line is placed with `x1`/`y1`/`x2`/`y2` or `from`/`to`)" : "";
-      diags.error(Code.UnknownAttribute, `Unknown attribute \`${a.name}\` for \`${type}\`${hint}`, a.nameRange);
+      diags.error(Code.UnknownAttribute, `Unknown attribute \`${a.name}\` for \`${type}\`${hint}`, a.nameRange, hint ? null : didYouMean(a.name, [...Object.keys(spec.attrs), ...Object.keys(spec.aliases)]));
       continue;
     }
     const previous = own.get(canonical);
@@ -999,7 +1035,7 @@ function resolveShape(
     for (const styleName of styleAttr.value.v) {
       const styleAttrs = ctx.styles.get(styleName);
       if (!styleAttrs) {
-        diags.error(Code.UnknownStyle, `Unknown style \`${styleName}\``, styleAttr.range);
+        diags.error(Code.UnknownStyle, `Unknown style \`${styleName}\``, styleAttr.range, didYouMean(styleName, ctx.styles.keys()));
         continue;
       }
       // An imported style's text is in its library: its problems go on `style=...` here, and
@@ -1023,7 +1059,11 @@ function resolveShape(
   attrs.delete("style");
   for (const k of PAINT_ATTRS) {
     const a = attrs.get(k);
-    if (a && a.value.t === "str") attrs.set(k, { ...a, value: { t: "str", v: paintValue(a.value.v, ctx) } });
+    if (a && a.value.t === "str") {
+      // On the shape's own line only: a style's value may be written in another file.
+      if (own.get(k) === a) checkPaintName(a.value.v, a.range, ctx);
+      attrs.set(k, { ...a, value: { t: "str", v: paintValue(a.value.v, ctx) } });
+    }
   }
 
   const shape: Shape = { id, type, spec, name: stmt.name, path, parent, children: [], attrs, stmt, source: stmt };
@@ -1036,7 +1076,13 @@ function resolveShape(
   if (clipAttr && clipAttr.value.t === "ref") {
     const def = ctx.scope.clips.get(clipAttr.value.path);
     if (!def) {
-      diags.error(Code.UnknownClip, `Unknown clip \`${clipAttr.value.path}\` (define it with \`${clipAttr.value.path} is clip():\`)`, clipAttr.range);
+      const guess = didYouMean(clipAttr.value.path, ctx.scope.clips.keys());
+      diags.error(
+        Code.UnknownClip,
+        guess ? `Unknown clip \`${clipAttr.value.path}\`` : `Unknown clip \`${clipAttr.value.path}\` (define it with \`${clipAttr.value.path} is clip():\`)`,
+        clipAttr.range,
+        guess,
+      );
     } else {
       const shapes = resolveClip(def, ctx, clipAttr.range);
       if (shapes) shape.clip = { name: def.name, shapes };
@@ -1494,7 +1540,8 @@ export function convert(name: string, spec: AttrSpec, a: Attr, diags: Diagnostic
       if (!v) return null;
       const s = v.kind === "ident" || v.kind === "string" ? String(v.value) : "";
       if (!spec.values!.includes(s)) {
-        return fail(`\`${name}\` must be one of: ${spec.values!.join(", ")}`);
+        diags.error(Code.InvalidValue, `\`${name}\` must be one of: ${spec.values!.join(", ")}`, a.valueRange, s ? didYouMean(s, spec.values) : null);
+        return null;
       }
       return { t: "str", v: s };
     }

@@ -2,11 +2,27 @@ import type { SourceRange } from "./syntax/ast.js";
 
 export type Severity = "error" | "warning";
 
+/** "Did you mean" (ZoeyNyxx/zyxd#7): the known name to write instead of a misspelled one. */
+export interface Suggestion {
+  /** The name to write. */
+  text: string;
+  /** The misspelled name in the source: replace this range with `text`. */
+  range: SourceRange;
+}
+
 export interface Diagnostic {
   code: string;
   message: string;
   severity: Severity;
   range: SourceRange;
+  /** A likely fix for a misspelled name. The message says it too ("Did you mean ..."). */
+  suggestion?: Suggestion;
+}
+
+/** What a problem's maker passes for "did you mean": the misspelled name and the known one. */
+export interface DidYouMean {
+  wrong: string;
+  text: string;
 }
 
 /**
@@ -85,12 +101,40 @@ export class Diagnostics {
   readonly list: Diagnostic[] = [];
   private readonly seen = new Set<string>();
 
-  error(code: string, message: string, range: SourceRange): void {
-    this.add({ code, message, severity: "error", range });
+  /** The misspelled name of each problem with a suggestion, to find it in the source (`placeSuggestions`). */
+  private readonly wrongNames = new Map<Diagnostic, string>();
+
+  /** `suggest`: a likely fix for a misspelled name; the message gets "Did you mean ...?". */
+  error(code: string, message: string, range: SourceRange, suggest?: DidYouMean | null): void {
+    this.add(this.make(code, message, "error", range, suggest));
   }
 
-  warning(code: string, message: string, range: SourceRange): void {
-    this.add({ code, message, severity: "warning", range });
+  warning(code: string, message: string, range: SourceRange, suggest?: DidYouMean | null): void {
+    this.add(this.make(code, message, "warning", range, suggest));
+  }
+
+  private make(code: string, message: string, severity: Severity, range: SourceRange, suggest?: DidYouMean | null): Diagnostic {
+    if (!suggest) return { code, message, severity, range };
+    const d: Diagnostic = { code, message: `${message}. Did you mean \`${suggest.text}\`?`, severity, range, suggestion: { text: suggest.text, range } };
+    this.wrongNames.set(d, suggest.wrong);
+    return d;
+  }
+
+  /**
+   * Narrows each suggestion's range to the misspelled name itself, found in the problem's range
+   * of `source` (a problem's range can be a whole attribute, like `right-of=apii 60`). A
+   * suggestion whose name is not found there is dropped; the message keeps the hint.
+   */
+  placeSuggestions(source: string): void {
+    for (const d of this.list) {
+      const wrong = this.wrongNames.get(d);
+      if (!d.suggestion || wrong === undefined) continue;
+      const { start, end } = d.range;
+      const text = source.slice(start, end);
+      const word = new RegExp(`(?<![\\w.-])${wrong.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\w.-])`).exec(text);
+      if (word) d.suggestion = { text: d.suggestion.text, range: { ...d.range, start: start + word.index, end: start + word.index + wrong.length } };
+      else delete d.suggestion;
+    }
   }
 
   protected add(d: Diagnostic): void {
@@ -117,6 +161,7 @@ export class ScopedDiagnostics extends Diagnostics {
     super();
   }
 
+  /** The problem is in another file or a custom shape's body: its suggestion's range would point there, so it is dropped (the message keeps the hint). */
   protected override add(d: Diagnostic): void {
     const line = this.source !== undefined ? ` (line ${this.source.slice(0, d.range.start).split("\n").length})` : "";
     const message = `${this.prefix}${d.message}${line}`;

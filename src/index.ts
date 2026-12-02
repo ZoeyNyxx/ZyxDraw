@@ -1,7 +1,8 @@
 // @zoeynyxx/zyxd: the main entry. Compile Zyxd text to SVG, read its problems, export.
 // Pure TypeScript: no DOM, no file access. Runs in Node and browsers.
 export { compile, compileWithImports, type CompileOptions, type CompileResult } from "./compile.js";
-export { Code, Diagnostics, type Diagnostic, type Severity } from "./diagnostics.js";
+export { Code, Diagnostics, type Diagnostic, type DidYouMean, type Severity, type Suggestion } from "./diagnostics.js";
+export { closest } from "./suggest.js";
 
 // The pipeline's stages, for hosts that need one of them alone.
 export { parse } from "./syntax/parser.js";

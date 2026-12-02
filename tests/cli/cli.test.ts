@@ -49,6 +49,14 @@ describe("zyxd check", () => {
     // Points at `to=nobody`: line(from=box, to=nobody)
     expect(unknown).toMatchObject({ severity: "error", line: 3, column: 16 });
   });
+
+  it("gives a misspelled name's likely fix in JSON (ZoeyNyxx/zyxd#7)", async () => {
+    const src = "canvas(width=200, height=100)\napi is rect(x=10, y=10, width=40, height=40)\nline(from=apii, to=api)\n";
+    const json = JSON.parse((await run("check", file("typo.zyxd", src), "--json")).out) as CheckResult;
+    expect(json.problems[0].message).toBe("Unknown shape `apii`. Did you mean `api`?");
+    // `apii` in line(from=apii, to=api): line 3, columns 11 to 15.
+    expect(json.problems[0].suggestion).toEqual({ text: "api", line: 3, column: 11, endLine: 3, endColumn: 15 });
+  });
 });
 
 describe("zyxd render", () => {

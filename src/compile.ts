@@ -57,6 +57,7 @@ export function compile(source: string, options: CompileOptions = {}): CompileRe
   const scene = layout(model, diags, measurer);
   fitInfiniteFrame(scene);
   const svg = render(scene, { metadata: options.metadata });
+  diags.placeSuggestions(source);
   const diagnostics = [...diags.list].sort((a, b) => a.range.start - b.range.start);
   return { tree, scene, svg, diagnostics };
 }

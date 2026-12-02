@@ -11,7 +11,8 @@
  * Each number of the compiled `d` remembers where it is written in the text, so dragging a point
  * on the drawing changes the step's own number.
  */
-import { Code, type Diagnostics } from "../diagnostics.js";
+import { Code, type DidYouMean, type Diagnostics } from "../diagnostics.js";
+import { closest } from "../suggest.js";
 import type { Expr, SourceRange, Statement, Value } from "../syntax/ast.js";
 
 /** One kind of step: the attributes positional values fill (in order), and the named-only ones. */
@@ -117,8 +118,8 @@ export function compileSteps(steps: Statement[], diags: Diagnostics, evaluate: E
   let d = "";
   const numbers: CompiledNumber[] = [];
   let ok = true;
-  const fail = (range: SourceRange, message: string, code: string = Code.InvalidStep) => {
-    diags.error(code, message, range);
+  const fail = (range: SourceRange, message: string, code: string = Code.InvalidStep, suggest?: DidYouMean | null) => {
+    diags.error(code, message, range, suggest);
     ok = false;
   };
 
@@ -158,7 +159,7 @@ export function compileSteps(steps: Statement[], diags: Diagnostics, evaluate: E
     const known = [...spec.attrs, ...spec.named];
     for (const a of s.attrs) {
       if (!known.includes(a.name)) {
-        fail(a.nameRange, `Unknown attribute \`${a.name}\` for the step \`${name}\` (attributes: ${known.join(", ")})`, Code.UnknownAttribute);
+        fail(a.nameRange, `Unknown attribute \`${a.name}\` for the step \`${name}\` (attributes: ${known.join(", ")})`, Code.UnknownAttribute, didYouMeanStep(a.name, known));
       } else if (given.has(a.name)) {
         fail(a.range, `\`${a.name}\` is set twice`, Code.DuplicateAttribute);
       } else {
@@ -300,4 +301,10 @@ export function compileSteps(steps: Statement[], diags: Diagnostics, evaluate: E
 
 function stepList(): string {
   return `${Object.keys(PATH_STEPS).map((n) => `\`${n}\``).join(", ")}, and \`-relative\` forms such as \`line-relative\``;
+}
+
+/** "Did you mean" for a step's attribute (ZoeyNyxx/zyxd#7). */
+function didYouMeanStep(wrong: string, known: readonly string[]): DidYouMean | null {
+  const text = closest(wrong, known);
+  return text ? { wrong, text } : null;
 }

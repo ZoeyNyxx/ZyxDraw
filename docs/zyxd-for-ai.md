@@ -354,6 +354,8 @@ npx @zoeynyxx/zyxd check drawing.zyxd
 
 It prints one line per problem, as `file:line:column: severity code: message`, and ends with a count such as `0 errors, 0 warnings`. With `--json`, the same result is JSON: `errors`, `warnings` and a `problems` list, each with `severity`, `code`, `message`, `line` and `column`. The exit code is 0 when there are no errors (warnings are fine), 1 when the drawing has errors, and 2 when the command could not run (a wrong option or a missing file).
 
+When a name is misspelled, the message ends with a likely fix: `Unknown shape \`apii\`. Did you mean \`api\`?`. In the JSON, such a problem also has a `suggestion`: the `text` to write and where the misspelled name is (`line`, `column`, `endLine`, `endColumn`). Check that it is the name you meant before you use it.
+
 1. Write the drawing and run `check`.
 2. Fix exactly the lines it names. Section 11 explains most codes.
 3. Run `check` again until it reports `0 errors`.

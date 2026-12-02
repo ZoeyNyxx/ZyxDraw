@@ -287,3 +287,20 @@ idea is think(label="What if...", x=220, y=20)
 ```
 
 [library/README.md](../library/README.md) lists every library and explains how to contribute one. Installing libraries from inside ZyxDraw is planned.
+
+## Problems
+
+A mistake in the text is a problem with a code, such as `ZYX104` for an unknown attribute. ZyxDraw underlines it and lists it under the drawing; the `zyxd check` command prints it. Everything that can still be drawn is drawn.
+
+When a name is misspelled, the problem says which known name is closest:
+
+| You wrote | The problem |
+| --------- | ----------- |
+| `line(from=apii, to=db)` | Unknown shape `apii`. Did you mean `api`? |
+| `box is rectt(...)` | Unknown shape type `rectt`. Did you mean `rect`? |
+| `rect(stroek=red)` | Unknown attribute `stroek` for `rect`. Did you mean `stroke`? |
+| `style=primray` | Unknown style `primray`. Did you mean `primary`? |
+| `arrow=ends` | `arrow` must be one of: none, start, end, both. Did you mean `end`? |
+| `fill=hatchh` (a pattern is called `hatch`) | `hatchh` is not a color, gradient or pattern. Did you mean `hatch`? (a warning: the shape is still drawn) |
+
+It works the same for clips, gradients, patterns, imported names and the parameters of custom shapes. A name is only suggested when one is clearly closest; with two equally close, or none close, the problem says what was not found and nothing more. A name a library has but does not export is never suggested: export it, or use one the library exports.
