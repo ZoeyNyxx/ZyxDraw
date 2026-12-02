@@ -8,7 +8,7 @@ path1 is path(d="M 20,100 C 20,100 70,40 100,40 S 180,100 180,100", fill=none, s
 
 You don't have to write `d` yourself. Draw in the drawing area and ZyxDraw writes it for you. Every change you make by dragging changes only the numbers it must in the text, and you can undo it in one step.
 
-This page covers drawing paths, changing them, and reading `d`. The rest of the drawing area is in [Using ZyxDraw in Obsidian](editing.md).
+This page covers drawing paths, changing them, and reading `d`. The rest of the drawing area is in [Using ZyxDraw in Obsidian](https://github.com/kapilsharma/ZyxDraw/blob/main/docs/editing.md).
 
 ## Which tool to use
 

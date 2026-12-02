@@ -1,6 +1,6 @@
 # Zyxd: drawing as text
 
-`@zoeynyxx/zyxdraw` is the compiler for **Zyxd**, a small, readable language for drawings. It compiles to plain SVG, runs in Node and in browsers, and has no dependencies.
+`@zoeynyxx/zyxd` is the compiler for **Zyxd**, a small, readable language for drawings. It compiles to plain SVG, runs in Node and in browsers, and has no dependencies.
 
 **Edit in a drawing editor or in the text, and your comments and formatting stay.** Every edit the package makes is a small change to the text, never a rewrite of the whole file. That makes Zyxd a good format for drawings that people and AI both work on: AI writes a drawing, a person adjusts it by hand, and AI reads the text again for the next change.
 
@@ -29,13 +29,13 @@ Two boxes joined by an arrow. `api` is placed relative to `web`, so moving `web`
 ## Install
 
 ```sh
-npm install @zoeynyxx/zyxdraw
+npm install @zoeynyxx/zyxd
 ```
 
 ## Compile
 
 ```ts
-import { compile } from "@zoeynyxx/zyxdraw";
+import { compile } from "@zoeynyxx/zyxd";
 
 const { svg, diagnostics } = compile(text);
 ```
@@ -45,20 +45,20 @@ const { svg, diagnostics } = compile(text);
 A drawing can import shapes from a library file (`.zyxdl`). To load them, pass a function that reads a file:
 
 ```ts
-import { compileWithImports } from "@zoeynyxx/zyxdraw";
+import { compileWithImports } from "@zoeynyxx/zyxd";
 
 const { svg } = await compileWithImports(text, (path) => readMyFile(path), { path: "drawings/system.zyxd" });
 ```
 
 Other exports: `parse`, `resolve`, `layout` and `render` (the stages of `compile`), `toJsonCanvas` (export to JSON Canvas), and the lists of built-in shapes and their attributes.
 
-## Edit: `@zoeynyxx/zyxdraw/edit`
+## Edit: `@zoeynyxx/zyxd/edit`
 
 The text edits behind a drawing editor: move, resize, delete, duplicate, group, reorder, change attributes, and move the points of lines and paths. Each one takes the text and returns a list of small text edits to apply:
 
 ```ts
-import { compile } from "@zoeynyxx/zyxdraw";
-import { moveShape, applyEdits } from "@zoeynyxx/zyxdraw/edit";
+import { compile } from "@zoeynyxx/zyxd";
+import { moveShape, applyEdits } from "@zoeynyxx/zyxd/edit";
 
 const { scene } = compile(text);
 // Move the box `web` so its top-left corner is at (60, 40).
@@ -70,11 +70,17 @@ This entry point is unstable: names and arguments can change in any 0.x release.
 
 ## The `zyxd` command
 
-Check and render drawings from a terminal, a script or an AI agent:
+Check and render drawings from a terminal, a script or an AI agent. Without installing anything:
 
 ```sh
-npx zyxd check drawing.zyxd
-npx zyxd render drawing.zyxd -o drawing.svg
+npx @zoeynyxx/zyxd check drawing.zyxd
+npx @zoeynyxx/zyxd render drawing.zyxd -o drawing.svg
+```
+
+In a project that has the package installed, or after `npm install -g @zoeynyxx/zyxd`, the command is `zyxd`:
+
+```sh
+zyxd check drawing.zyxd
 ```
 
 - `check` prints each problem as `file:line:column: severity code: message`.

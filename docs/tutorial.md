@@ -164,4 +164,4 @@ I'll leave you to read the text above. Some of the features it uses:
   - You may also notice layering. Any shape drawn later is drawn above the previously drawn shapes.
 
 
-Next: the [language reference](language.md) and [editing in the drawing area](editing.md).
+Next: the [language reference](language.md) and [editing in the drawing area](https://github.com/kapilsharma/ZyxDraw/blob/main/docs/editing.md).

@@ -1,6 +1,6 @@
 {
-  "name": "@zoeynyxx/zyxdraw",
-  "version": "0.1.0",
+  "name": "@zoeynyxx/zyxd",
+  "version": "0.1.1",
   "description": "Zyxd, drawing as text: a small, readable language that compiles to plain SVG, with text edits for two-way editors.",
   "keywords": [
     "zyxd",
@@ -13,13 +13,13 @@
     "ai"
   ],
   "license": "MIT",
-  "homepage": "https://github.com/ZoeyNyxx/ZyxDraw#readme",
+  "homepage": "https://github.com/ZoeyNyxx/zyxd#readme",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/ZoeyNyxx/ZyxDraw.git"
+    "url": "git+https://github.com/ZoeyNyxx/zyxd.git"
   },
   "bugs": {
-    "url": "https://github.com/ZoeyNyxx/ZyxDraw/issues"
+    "url": "https://github.com/ZoeyNyxx/zyxd/issues"
   },
   "type": "module",
   "sideEffects": false,
