@@ -123,10 +123,55 @@ button:hover, select:hover { border-color: var(--accent); }
 /* ---- panels ---- */
 
 .panels {
-  display: grid;
-  grid-template-columns: minmax(320px, 45%) 1fr;
+  display: flex;
   min-height: 0;
 }
+.left-panel { flex: 0 0 38%; min-width: 280px; }
+.drawing-panel { flex: 1 1 auto; }
+
+/* Under the drawing area: the Attributes. On the right: the Layers and Help, in tabs. */
+.bottom-panel {
+  flex: 0 0 32%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+}
+.right-panel {
+  flex: 0 0 250px;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border-left: 1px solid var(--border);
+  background: var(--surface);
+}
+.right-tabs { display: flex; border-bottom: 1px solid var(--border); }
+.right-tabs button {
+  flex: 1;
+  padding: 8px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  color: var(--muted);
+}
+.right-tabs button.is-active { color: var(--text); border-bottom-color: var(--accent); }
+.right-body { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; overflow: auto; }
+.right-body > [hidden], .bottom-panel[hidden], .right-panel[hidden] { display: none; }
+.panel-toggle[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+/* Icon buttons in the panels (Obsidian's `clickable-icon`). */
+.zyxdraw-attributes .clickable-icon, .zyxdraw-layers .clickable-icon {
+  display: inline-flex;
+  padding: 3px 5px;
+  border: 0;
+  border-radius: var(--radius-s);
+  background: transparent;
+  color: var(--text-muted);
+}
+.zyxdraw-attributes .clickable-icon:hover, .zyxdraw-layers .clickable-icon:hover { background: var(--background-modifier-hover); color: var(--text-normal); }
+.zyxdraw-attributes input, .zyxdraw-attributes select { font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--border); border-radius: 4px; padding: 2px 6px; }
 
 .left-panel {
   min-height: 0;
@@ -278,7 +323,9 @@ a { color: var(--accent); }
 
 @media (max-width: 800px) {
   body { height: auto; }
-  .panels { grid-template-columns: 1fr; }
+  .panels { flex-direction: column; }
+  .left-panel { flex: none; min-width: 0; }
+  .right-panel { flex: none; height: 40vh; border-left: 0; border-top: 1px solid var(--border); }
   .drawing-panel { order: -1; height: 70vh; }
   .left-panel { height: 60vh; border-right: 0; border-top: 1px solid var(--border); }
 }

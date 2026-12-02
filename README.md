@@ -30,7 +30,7 @@ Two boxes joined by an arrow. `api` is placed relative to `web`, so moving `web`
 
 **[zoeynyxx.github.io/zyxd](https://zoeynyxx.github.io/zyxd/)**: type on the left, or draw on the right: drag, resize, draw with every tool, right-click for more. Every change in the drawing is a small edit of the text, as in the Obsidian plugin. Pick an example, copy a share link that holds the whole drawing, or download it as SVG or PNG. To link to one example, add its name: [`#example=panda`](https://zoeynyxx.github.io/zyxd/#example=panda). No account, and nothing is sent anywhere: your drawing stays in your browser.
 
-The demo can't import libraries yet, and it has no Attributes or Layers yet ([#6](https://github.com/ZoeyNyxx/zyxd/issues/6)). Both are in the Obsidian plugin.
+It has the Attributes under the drawing, and the Layers and Help on the right. The demo can't import libraries yet ([#6](https://github.com/ZoeyNyxx/zyxd/issues/6)); the Obsidian plugin can.
 
 ## Install
 
@@ -93,7 +93,7 @@ import { zyxLanguageSupport } from "@zoeynyxx/zyxd/editor";
 new EditorView({ parent: document.body, doc: text, extensions: [zyxLanguageSupport()] });
 ```
 
-The Attributes and layers panels move here next ([#6](https://github.com/ZoeyNyxx/zyxd/issues/6)). This entry point is unstable too.
+Also here: `AttributesForm` (every attribute of the selected shape), `LayersView` (the shapes as a tree: select, hide, reorder, layers) and `HelpView` (help for the tool in use), with their styles in `@zoeynyxx/zyxd/editor/panels.css`. Where they sit on the page is up to you. This entry point is unstable too.
 
 ## The `zyxd` command
 

@@ -8,6 +8,7 @@ import {
   Blend, ChevronDown, ChevronUp, ChevronsDown, ChevronsUp, Circle, CircleSlash, ClipboardPaste, Code, Copy, CopyPlus,
   CornerDownRight, Crosshair, Eraser, FileCode, Grid3x3, Group, Hand, Hash, ListOrdered, Maximize, MousePointer2,
   Palette, PenTool, Pentagon, Scissors, Slash, Spline, Square, Trash, Triangle, Type, Ungroup, ZoomIn, ZoomOut,
+  ChevronRight, Component, Eye, EyeOff, Frame, Layers, Minus, Plus, Shapes, Trash2,
   createElement, type IconNode,
 } from "lucide";
 import type { EditorUi, MenuEntry } from "../../src/editor/index.js";
@@ -19,6 +20,8 @@ const ICONS: Record<string, IconNode> = {
   group: Group, hand: Hand, hash: Hash, "list-ordered": ListOrdered, maximize: Maximize, "mouse-pointer-2": MousePointer2,
   palette: Palette, "pen-tool": PenTool, pentagon: Pentagon, scissors: Scissors, slash: Slash, spline: Spline, square: Square,
   trash: Trash, triangle: Triangle, type: Type, ungroup: Ungroup, "zoom-in": ZoomIn, "zoom-out": ZoomOut,
+  "chevron-right": ChevronRight, component: Component, eye: Eye, "eye-off": EyeOff, frame: Frame, layers: Layers,
+  minus: Minus, plus: Plus, shapes: Shapes, "trash-2": Trash2,
 };
 
 function putIcon(el: HTMLElement, name: string): void {

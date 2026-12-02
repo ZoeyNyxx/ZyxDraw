@@ -39,6 +39,7 @@
       "default": "./dist/editor/index.js"
     },
     "./editor/drawing.css": "./dist/editor/drawing.css",
+    "./editor/panels.css": "./dist/editor/panels.css",
     "./package.json": "./package.json"
   },
   "bin": {
@@ -58,7 +59,7 @@
     "node": ">=18"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.build.json && node -e \"require('fs').copyFileSync('src/editor/drawing.css', 'dist/editor/drawing.css')\"",
+    "build": "tsc -p tsconfig.build.json && node -e \"for (const f of ['drawing.css', 'panels.css']) require('fs').copyFileSync('src/editor/' + f, 'dist/editor/' + f)\"",
     "typecheck": "tsc --noEmit && tsc --noEmit -p src/editor && tsc --noEmit -p tests/editor && tsc --noEmit -p site",
     "test": "vitest run",
     "test:watch": "vitest",

@@ -1,0 +1,313 @@
+/*
+ * The Attributes, Layers and Help panels of `@zoeynyxx/zyxd/editor` (AttributesForm, LayersView,
+ * HelpView). Like drawing.css, it uses Obsidian's CSS variable names; any other page defines
+ * them. Where the panels sit (bottom panel, right panel, tabs) is up to the host.
+ * The Obsidian plugin builds its styles.css from this file (kapilsharma/ZyxDraw#66): change it
+ * here, never in the plugin.
+ */
+
+/* ---- Help (the Help tab of the right panel, issue #42) ---- */
+.zyxdraw-help {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  padding: var(--size-4-2) var(--size-4-3) var(--size-4-4);
+  font-size: var(--font-ui-small);
+}
+
+.zyxdraw-help-title {
+  font-weight: var(--font-semibold);
+  margin-bottom: var(--size-2-2);
+}
+
+.zyxdraw-help-about {
+  color: var(--text-muted);
+  margin-bottom: var(--size-4-2);
+}
+
+.zyxdraw-help-steps {
+  margin: 0 0 var(--size-4-2);
+}
+
+.zyxdraw-help-steps dt {
+  font-weight: var(--font-semibold);
+  margin-top: var(--size-2-3);
+}
+
+.zyxdraw-help-steps dd {
+  margin: 0;
+  color: var(--text-muted);
+}
+
+/* ---- Attributes (shown in the bottom panel) ---- */
+.zyxdraw-attributes {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  /* Room to scroll the last fields above Obsidian's status bar, which floats over the panel. */
+  padding-bottom: 3.5em;
+  font-size: var(--font-ui-small);
+}
+
+.zyxdraw-prop-header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: var(--size-4-2);
+  padding: var(--size-2-2) var(--size-4-2);
+  border-bottom: 1px solid var(--background-modifier-border);
+  background: var(--background-primary);
+}
+
+.zyxdraw-prop-title {
+  display: flex;
+  align-items: baseline;
+  gap: var(--size-2-2);
+  font-weight: var(--font-semibold);
+}
+
+.zyxdraw-prop-type {
+  color: var(--text-accent);
+  font-family: var(--font-monospace);
+}
+
+.zyxdraw-prop-name {
+  font-family: var(--font-monospace);
+}
+
+.zyxdraw-prop-box {
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.zyxdraw-prop-readonly {
+  padding: var(--size-2-2) var(--size-4-2);
+  color: var(--text-error);
+}
+
+.zyxdraw-prop-section > summary {
+  padding: var(--size-2-2) var(--size-4-2);
+  color: var(--text-muted);
+  font-weight: var(--font-semibold);
+  cursor: pointer;
+  user-select: none;
+}
+
+.zyxdraw-prop-count {
+  margin-left: var(--size-2-2);
+  padding: 0 var(--size-2-2);
+  border-radius: var(--radius-s);
+  background: var(--background-modifier-hover);
+  color: var(--text-normal);
+  font-weight: normal;
+}
+
+.zyxdraw-prop-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: var(--size-2-2) var(--size-4-4);
+  padding: 0 var(--size-4-2) var(--size-4-2);
+}
+
+.zyxdraw-prop-row {
+  display: grid;
+  grid-template-columns: 7.5em 1fr;
+  align-items: center;
+  gap: var(--size-2-2);
+}
+
+.zyxdraw-prop-label {
+  overflow: hidden;
+  color: var(--text-muted);
+  font-family: var(--font-monospace);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.zyxdraw-prop-row.is-set .zyxdraw-prop-label {
+  color: var(--text-normal);
+}
+
+.zyxdraw-prop-required {
+  color: var(--text-error);
+}
+
+.zyxdraw-prop-control {
+  display: flex;
+  gap: var(--size-2-1);
+  min-width: 0;
+}
+
+.zyxdraw-prop-control input[type="text"],
+.zyxdraw-prop-control select {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: var(--input-height);
+  font-family: var(--font-monospace);
+  font-size: var(--font-ui-small);
+}
+
+.zyxdraw-prop-control input[type="text"]::placeholder {
+  color: var(--text-faint);
+}
+
+.zyxdraw-prop-color {
+  flex: 0 0 auto;
+  width: 2em;
+  height: var(--input-height);
+  padding: 2px;
+  cursor: pointer;
+}
+
+/* No color (none / transparent): faded swatch. */
+.zyxdraw-prop-color.is-none {
+  opacity: 0.4;
+}
+
+.zyxdraw-prop-row.is-invalid input,
+.zyxdraw-prop-row.is-invalid select {
+  border-color: var(--text-error);
+}
+
+.zyxdraw-prop-problem {
+  grid-column: 2;
+  color: var(--text-error);
+  font-size: var(--font-ui-smaller);
+}
+
+/* ---- Layers (shown in the right panel, issue #11) ---- */
+.zyxdraw-layers {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  font-size: var(--font-ui-small);
+}
+
+.zyxdraw-layers-header {
+  display: flex;
+  align-items: center;
+  gap: var(--size-2-1);
+  padding: var(--size-2-2) var(--size-4-2);
+  border-bottom: 1px solid var(--background-modifier-border);
+}
+
+.zyxdraw-layers-title {
+  flex: 1;
+  font-weight: var(--font-semibold);
+}
+
+.zyxdraw-layers-header .clickable-icon.is-disabled {
+  opacity: 0.4;
+  pointer-events: none;
+}
+
+.zyxdraw-layers-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  padding: var(--size-2-1) 0 3.5em;
+}
+
+.zyxdraw-layers-empty {
+  padding: var(--size-4-2);
+  color: var(--text-muted);
+}
+
+.zyxdraw-layer-row {
+  display: flex;
+  align-items: center;
+  gap: var(--size-2-1);
+  padding: 1px var(--size-4-1) 1px calc(var(--size-4-1) + var(--zyxdraw-layer-depth, 0) * 14px);
+  cursor: pointer;
+  border-left: 2px solid transparent;
+}
+
+.zyxdraw-layer-row:hover {
+  background: var(--background-modifier-hover);
+}
+
+.zyxdraw-layer-row.is-selected {
+  background: var(--background-modifier-active-hover);
+}
+
+.zyxdraw-layer-row.is-active-layer {
+  border-left-color: var(--interactive-accent);
+}
+
+.zyxdraw-layer-row.is-layer .zyxdraw-layer-label {
+  font-weight: var(--font-semibold);
+}
+
+.zyxdraw-layer-row.is-hidden .zyxdraw-layer-icon,
+.zyxdraw-layer-row.is-hidden .zyxdraw-layer-label {
+  opacity: 0.45;
+}
+
+.zyxdraw-layer-twisty,
+.zyxdraw-layer-icon {
+  display: flex;
+  flex: 0 0 auto;
+  width: 14px;
+  color: var(--text-muted);
+}
+
+.zyxdraw-layer-twisty svg,
+.zyxdraw-layer-icon svg {
+  width: 14px;
+  height: 14px;
+}
+
+.zyxdraw-layer-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.zyxdraw-layer-label.is-unnamed {
+  font-style: italic;
+  color: var(--text-muted);
+}
+
+.zyxdraw-layer-detail {
+  flex: 0 0 auto;
+  color: var(--text-faint);
+}
+
+.zyxdraw-layer-row .zyxdraw-layer-eye {
+  flex: 0 0 auto;
+  padding: 2px;
+  opacity: 0;
+}
+
+.zyxdraw-layer-row:hover .zyxdraw-layer-eye,
+.zyxdraw-layer-row .zyxdraw-layer-eye.is-off,
+.zyxdraw-layer-row .zyxdraw-layer-eye:focus-visible {
+  opacity: 1;
+}
+
+.zyxdraw-layer-row .zyxdraw-layer-eye svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* Dragging a row: where it will go (in front of, behind, or into the row). */
+.zyxdraw-layer-row.is-dragging {
+  opacity: 0.5;
+}
+
+.zyxdraw-layer-row.is-drop-above {
+  box-shadow: inset 0 2px 0 var(--interactive-accent);
+}
+
+.zyxdraw-layer-row.is-drop-below {
+  box-shadow: inset 0 -2px 0 var(--interactive-accent);
+}
+
+.zyxdraw-layer-row.is-drop-into {
+  box-shadow: inset 0 0 0 2px var(--interactive-accent);
+}

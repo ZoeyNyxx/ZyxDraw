@@ -20,6 +20,8 @@
         </div>
       </div>
       <nav class="actions">
+        <button id="toggle-attributes" type="button" class="panel-toggle" aria-pressed="true" title="Show or hide the Attributes, under the drawing">Attributes</button>
+        <button id="toggle-right" type="button" class="panel-toggle" aria-pressed="true" title="Show or hide the Layers and Help">Layers and help</button>
         <select id="examples" aria-label="Examples">
           <option value="">Examples…</option>
         </select>
@@ -38,11 +40,19 @@
           Libraries can't be imported in this demo yet, so imported shapes are missing. They work in the Obsidian plugin.
         </p>
         <div id="drawing-area"></div>
+        <div id="bottom-panel" class="bottom-panel" aria-label="Attributes"></div>
         <div class="status">
           <div id="problems" class="problems" aria-label="Problems"></div>
           <span id="coordinates" class="zyxdraw-coordinates is-hidden"></span>
         </div>
       </section>
+      <aside id="right-panel" class="right-panel" aria-label="Layers and help">
+        <div class="right-tabs" role="tablist">
+          <button type="button" role="tab" data-tab="layers">Layers</button>
+          <button type="button" role="tab" data-tab="help">Help</button>
+        </div>
+        <div id="right-body" class="right-body"></div>
+      </aside>
     </main>
 
     <footer class="bottom">

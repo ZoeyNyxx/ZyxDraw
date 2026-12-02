@@ -1,7 +1,7 @@
 /**
- * The online demo (ZoeyNyxx/zyxd#6): the text on the left, the drawing area on the right.
- * The text editor and the drawing area are the plugin's own, from `src/editor` (`/editor`): every
- * change made in the drawing is a small edit of the text, as in Obsidian.
+ * The online demo (ZoeyNyxx/zyxd#6): the text on the left, the drawing area in the middle with the
+ * Attributes under it, and the Layers and Help on the right. All of them are the plugin's own, from
+ * `src/editor` (`/editor`): every change is a small edit of the text, as in Obsidian.
  * A static page: no server, no account. The drawing is kept in this browser (`localStorage`),
  * and a share link carries it in the URL.
  */
@@ -10,9 +10,16 @@ import { linter, lintGutter, type Diagnostic as CmDiagnostic } from "@codemirror
 import { EditorState, Transaction } from "@codemirror/state";
 import { EditorView, drawSelection, highlightActiveLine, keymap, lineNumbers } from "@codemirror/view";
 import "../../src/editor/drawing.css";
-import { editableShape, pointSourceRange, type EditResult } from "../../src/edit.js";
-import { DrawingEditor, createCanvasMeasurer, renderDiagnostics, svgToPng, zyxLanguageSupport, type Guide } from "../../src/editor/index.js";
-import { compileWithImports, type CompileResult } from "../../src/index.js";
+import "../../src/editor/panels.css";
+import {
+  applyEdits, brokenReferences, deleteShape, editableShape, findShape, layerOf, moveShapeTo, newLayer, pointSourceRange, toggleHidden,
+  type EditResult,
+} from "../../src/edit.js";
+import {
+  AttributesForm, DrawingEditor, HelpView, LayersView, createCanvasMeasurer, renderDiagnostics, svgToPng, zyxLanguageSupport,
+  type Guide, type PanelView,
+} from "../../src/editor/index.js";
+import { compileWithImports, type CompileResult, type Scene } from "../../src/index.js";
 import { browserUi } from "./browser-ui.js";
 import { EXAMPLE_TEXT } from "./examples.js";
 import { exampleFromHash } from "./examples-list.js";
@@ -72,6 +79,10 @@ async function renderDrawing(source: string): Promise<void> {
   const result = await compile(source);
   if (version !== renderVersion) return;
   drawing.show(result.svg, result.scene.frame.infinite ?? false);
+  // A deleted or renamed layer is no longer active.
+  if (activeLayer && !findShape(result.scene, activeLayer)?.layer) activeLayer = null;
+  attributes?.refresh();
+  layersView?.refresh();
   renderDiagnostics(problemsEl, source, result.diagnostics, (offset) => {
     const at = Math.min(offset, editor.state.doc.length);
     editor.dispatch({ selection: { anchor: at }, effects: EditorView.scrollIntoView(at, { y: "center" }) });
@@ -105,6 +116,11 @@ function selectText(from: number, to: number, focus: boolean): void {
   if (focus) editor.focus();
 }
 
+/** Made after the drawing area (their hosts use it); the drawing area may call them before. */
+let attributes: AttributesForm | null = null;
+let layersView: LayersView | null = null;
+let helpView: HelpView | null = null;
+
 const drawing = new DrawingEditor(
   $("drawing-area"),
   {
@@ -119,6 +135,8 @@ const drawing = new DrawingEditor(
     defaultUnit: () => "percent",
     // A shape selected in the drawing: the text cursor goes to its line (the keyboard stays in the drawing).
     selectionChanged: (path) => {
+      attributes?.show(path);
+      followLayer(path);
       const cur = current();
       const shape = path && cur ? editableShape(cur.result.scene, path) : null;
       if (!shape) return;
@@ -139,11 +157,125 @@ const drawing = new DrawingEditor(
       const range = cur && pointSourceRange({ source: cur.source, scene: cur.result.scene }, path, index);
       if (range) selectText(range.start, range.end, false);
     },
-    activeLayer: () => null,
-    toolChanged: () => {},
+    activeLayer: () => activeLayer,
+    toolChanged: (tool) => helpView?.setTool(tool),
   },
   ui,
 );
+
+// ---- the Attributes (bottom panel), the Layers and Help (right panel) ----------------------
+
+/** The layer new shapes go into: the layer of the selected shape, or none. */
+let activeLayer: string | null = null;
+
+function followLayer(path: string | null): void {
+  if (path) {
+    const shape = latest ? findShape(latest.result.scene, path) : undefined;
+    if (shape) activeLayer = layerOf(shape)?.path ?? null;
+  }
+  layersView?.showSelection(path);
+}
+
+function revealShape(path: string): void {
+  const shape = latest && editableShape(latest.result.scene, path);
+  if (shape) selectText(shape.source.range.start, shape.source.range.end, true);
+}
+
+type Op = (t: { source: string; scene: Scene }) => EditResult;
+
+/** An edit from the Layers, against the current text. */
+function editNow(op: Op, after?: (edit: EditResult) => void): void {
+  const cur = current();
+  if (!cur) return;
+  const edit = op({ source: cur.source, scene: cur.result.scene });
+  after?.(edit);
+  applyEdit(edit, cur.source);
+}
+
+/** A move or delete from the Layers: asks first when other shapes would lose their reference. */
+function editChecked(op: Op, what: string): void {
+  const cur = current();
+  if (!cur) return;
+  const edit = op({ source: cur.source, scene: cur.result.scene });
+  const broken = edit.edits.length > 0 ? brokenReferences(cur.source, applyEdits(cur.source, edit.edits)) : [];
+  if (broken.length > 0) {
+    const list = broken.map((b) => `  ${b}`).join("\n");
+    if (!window.confirm(`${what} breaks ${broken.length === 1 ? "a reference" : `${broken.length} references`}: other shapes refer to it by its current path. They will show an error until you fix them.\n\n${list}\n\n${what} anyway?`)) return;
+  }
+  applyEdit(edit, cur.source);
+  if (edit.select) drawing.select(edit.select);
+}
+
+attributes = new AttributesForm(
+  $("bottom-panel"),
+  {
+    current,
+    apply: applyEdit,
+    revealInSource: revealShape,
+    select: (path) => drawing.select(path),
+    highlightStep: (path, step) => drawing.highlightStep(path, step),
+  },
+  ui,
+);
+
+const rightBody = $("right-body");
+const layers = new LayersView(
+  rightBody,
+  {
+    current,
+    activeLayer: () => activeLayer,
+    select: (path) => {
+      followLayer(path);
+      drawing.select(path);
+      layers.showSelection(path);
+    },
+    toggleHidden: (path) => {
+      const cur = current();
+      if (!cur) return;
+      const { tree, scene, diagnostics } = cur.result;
+      applyEdit(toggleHidden({ source: cur.source, scene, tree, diagnostics }, path), cur.source);
+    },
+    revealInSource: revealShape,
+    newLayer: () => editNow((t) => newLayer(t), (edit) => (activeLayer = edit.select ?? null)),
+    delete: (path) => editChecked((t) => deleteShape(t, path), "Delete"),
+    move: (path, place) => editChecked((t) => moveShapeTo(t, path, place), "Move"),
+  },
+  ui,
+);
+const help = new HelpView(rightBody, ui);
+layersView = layers;
+helpView = help;
+
+// The right panel's tabs, and the header buttons that show or hide the panels.
+const tabs: Record<string, PanelView> = { layers, help };
+let tab = "layers";
+function showTab(name: string): void {
+  tab = name;
+  const panelOpen = !$("right-panel").hidden;
+  for (const [n, view] of Object.entries(tabs)) {
+    view.el.hidden = n !== name;
+    view.setShown(panelOpen && n === name);
+  }
+  for (const b of document.querySelectorAll<HTMLButtonElement>("[data-tab]")) {
+    const on = b.dataset.tab === name;
+    b.classList.toggle("is-active", on);
+    b.setAttribute("aria-selected", String(on));
+  }
+}
+for (const b of document.querySelectorAll<HTMLButtonElement>("[data-tab]")) b.addEventListener("click", () => showTab(b.dataset.tab ?? "layers"));
+
+function togglePanel(button: string, panel: string, after: (open: boolean) => void): void {
+  const b = $(button);
+  b.addEventListener("click", () => {
+    const open = $(panel).hidden;
+    $(panel).hidden = !open;
+    b.setAttribute("aria-pressed", String(open));
+    after(open);
+  });
+}
+const form = attributes;
+togglePanel("toggle-attributes", "bottom-panel", (open) => form.setShown(open));
+togglePanel("toggle-right", "right-panel", () => showTab(tab));
 
 function showCoordinates(text: string | null): void {
   coordinatesEl.textContent = text ?? "";
@@ -280,6 +412,8 @@ function toast(text: string): void {
 // ---- start -------------------------------------------------------------------------------
 
 async function start(): Promise<void> {
+  form.setShown(true);
+  showTab("layers");
   const hash = location.hash;
   // `#example=panda`: an example by name, always its current text. `#z=...`: a shared drawing.
   const linked = exampleFromHash(hash);

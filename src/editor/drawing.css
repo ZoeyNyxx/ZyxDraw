@@ -3,8 +3,8 @@
  * names (--interactive-accent, --background-primary, --size-4-2, ...), so it fits Obsidian
  * unchanged; any other page defines those variables with its own colors and sizes.
  * Buttons have the class `clickable-icon`: style it to taste outside Obsidian.
- * Copied from the plugin's styles.css (kapilsharma/ZyxDraw#66); keep both the same until the
- * plugin takes it from here.
+ * The Obsidian plugin builds its styles.css from this file (kapilsharma/ZyxDraw#66): change it
+ * here, never in the plugin.
  */
 .zyxdraw-drawing-area {
   position: relative;
