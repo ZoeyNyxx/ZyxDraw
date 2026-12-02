@@ -191,6 +191,13 @@ line(from=api, to=orders, arrow=end, label="SQL")
 - Inside `points` or `d`, put a calculation in `( )`: `points="0,0 (width),0 (width / 2),(height)"`.
 - Parts of a shape defined in the same file can be referred to: `web.body`.
 
+**One definition, many uses.** Each use is its own line, so it can be changed on its own:
+
+- To change **every** use, change the definition (its defaults or its parts).
+- To change **one** use, add the attribute or parameter to that use's line: `api is service(label="API", right-of=web 60, y=60, color=#fde2c8)`. Never copy the definition to make one use different.
+- When a person edits a drawing in ZyxDraw's drawing area, only the line of the use they edited changes. Dragging the use, or a part of it, changes that line's `x` and `y`. A color or a parameter is written on that line too. The definition and the other uses stay as they were. So when you read a drawing again after a person changed it, look for their changes on the lines of the uses.
+- The points of a path inside a custom shape cannot be dragged. Change them in the definition.
+
 ## 8. Gradients and clips
 
 ```zyxd
@@ -323,6 +330,7 @@ phone is group(x=20, y=10, width=280, height=400):
 | `line(from=a.right, ...)` | `line(from=a, ...)` | lines attach to a shape, not to a side |
 | `text("Hi", width=100)` | `text("Hi", x=50, align=middle)` | text has no `width`; center it with `align=middle` at its middle `x` |
 | two shapes with the same name side by side | unique names | names must be unique among siblings |
+| copying a custom shape's definition to change one use | the attribute or parameter on that use's line | a use takes its own values; the definition stays shared |
 | using a library the user does not have | a custom shape in the drawing | an import of a missing library is an error |
 | a path with both `d` and steps | one of them | a path is written one way |
 | `close()` in a path's steps | `close` | `close` is a bare word, like `Z` |

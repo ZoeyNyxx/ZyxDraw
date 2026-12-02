@@ -214,6 +214,8 @@ orders is database(label="Orders", right-of=users 40, y=20, color=orange)
 - In `points` and `d`, put a calculation in `( )`: `points="0,(height) (aim),(height + length) 20,(height)"`. The exported SVG gets plain numbers.
 - Instances take their parameters plus position and style attributes.
 - Inner parts of a shape from the same file can be referenced (`users.body`). Imported shapes are sealed.
+- Each use is its own line. Changing the definition changes every use. An attribute or parameter on a use's line changes only that use (`color=orange` above).
+- In ZyxDraw's drawing area, an edit changes only the line of the use you edited, even when you click a part inside it. Moves, colors and parameters are written there. The definition and the other uses stay as they are. The points of a path inside a custom shape cannot be dragged: change them in the definition.
 
 To use shapes in many drawings, put them in a **library**: a `.zyxdl` file. A library holds custom shapes, styles, gradients and clips, and draws nothing. A drawing (`.zyxd`) cannot be imported.
 
