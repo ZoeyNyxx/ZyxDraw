@@ -1476,6 +1476,19 @@ export function convert(name: string, spec: AttrSpec, a: Attr, diags: Diagnostic
       return { t: "str", v: nums.join(" ") };
     }
 
+    case "shadow": {
+      const v = single();
+      if (!v) return null;
+      if (v.kind === "number") {
+        if (v.unit === "%") return fail(`Percent is not supported for \`${name}\``, Code.PercentNotSupported);
+        if (!checkRange(v.value)) return null;
+        return { t: "num", v: v.value };
+      }
+      const s = v.kind === "ident" || v.kind === "string" ? String(v.value) : "";
+      if (s !== "yes" && s !== "no") return fail(`\`${name}\` must be \`yes\`, \`no\` or a size in pixels, like \`${name}=6\``);
+      return { t: "str", v: s };
+    }
+
     case "enum": {
       const v = single();
       if (!v) return null;

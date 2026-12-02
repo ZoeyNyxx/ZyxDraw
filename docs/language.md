@@ -162,6 +162,15 @@ b is rect(width=100, height=60, style=card bold, fill=yellow)   # own attributes
 
 Several styles apply left to right. Styles cannot set positions.
 
+## Shadow
+
+```text
+card is rect(x=20, y=20, width=160, height=90, radius=8, fill=white, shadow=yes)
+note is rect(right-of=card 30, y=20, width=120, height=60, fill=lightyellow, shadow=8)
+```
+
+`shadow=yes` gives any shape, group or custom shape a soft shadow, a little down and to the right. A number is its size in pixels (`yes` is 4). It is black and partly see-through, written as a plain SVG `filter`. See [Common attributes](shapes/Common.md#shadow).
+
 ## Hiding shapes
 
 ```text

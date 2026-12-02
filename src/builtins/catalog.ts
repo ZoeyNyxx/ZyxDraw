@@ -28,7 +28,9 @@ export type AttrKind =
   /** Font family name or quoted string. */
   | "font"
   /** One number (both axes) or two (`x y`); not 0. */
-  | "scale";
+  | "scale"
+  /** `yes`, `no` or a size in pixels (issue #5). */
+  | "shadow";
 
 export interface AttrSpec {
   kind: AttrKind;
@@ -61,6 +63,8 @@ const presentation: Record<string, AttrSpec> = {
   "stroke-opacity": { kind: "number", min: 0, max: 1 },
   "stroke-dasharray": { kind: "dash" },
   opacity: { kind: "number", min: 0, max: 1 },
+  /** A soft shadow under the shape (issue #5): `yes` (size 4), `no`, or its size in pixels. */
+  shadow: { kind: "shadow", values: ["yes", "no"], min: 0 },
   /** `none` hides the shape, like SVG. It is still laid out, so anchors and lines to it work. */
   display: { kind: "enum", values: ["inline", "none"] },
   style: { kind: "styles" },

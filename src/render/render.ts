@@ -17,6 +17,8 @@ export function render(scene: Scene, options: RenderOptions = {}): string {
 
 class Renderer {
   private readonly markers = new Map<string, string>();
+  /** One `<filter>` per shadow size (issue #5). */
+  private readonly shadows = new Map<number, string>();
   private readonly clipDefs: string[] = [];
   private clipCount = 0;
   /** Copies of the paths texts follow (issue #51). */
@@ -37,7 +39,7 @@ class Renderer {
     for (const s of this.scene.roots) this.shape(s, body, "  ");
 
     const out = [`<svg xmlns="http://www.w3.org/2000/svg" width="${fmt(width)}" height="${fmt(height)}" viewBox="${fmt(x)} ${fmt(y)} ${fmt(width)} ${fmt(height)}">`];
-    const gradients = [...this.gradientDefs(), ...this.patternDefs()];
+    const gradients = [...this.gradientDefs(), ...this.patternDefs(), ...this.shadows.values()];
     if (this.markers.size > 0 || this.clipDefs.length > 0 || gradients.length > 0 || this.alongDefs.length > 0) {
       out.push("  <defs>");
       out.push(...gradients);
@@ -319,6 +321,38 @@ class Renderer {
     return id;
   }
 
+  /**
+   * `filter` for a shape with `shadow` (issue #5): one `<filter>` per size, made only of SVG 1.1
+   * parts so most viewers show it. The shape's outline is blurred, moved down and a little right,
+   * and faded to 30% black, then the shape is drawn over it. The filter region is in the
+   * drawing's units, not the shape's box: a level line has a box with no height, and a filter
+   * sized from it would hide the line.
+   */
+  private shadow(s: Shape): [string, string][] {
+    const v = s.attrs.get("shadow")?.value;
+    const size = v?.t === "num" ? v.v : v?.t === "str" && v.v === "yes" ? 4 : 0;
+    if (size <= 0) return [];
+    let def = this.shadows.get(size);
+    if (!def) {
+      const id = size === 4 ? "shadow" : `shadow-${fmt(size).replace(".", "_")}`;
+      def = [
+        `    <filter id="${id}" filterUnits="userSpaceOnUse" x="-50%" y="-50%" width="200%" height="200%">`,
+        `      <feGaussianBlur in="SourceAlpha" stdDeviation="${fmt(size / 2)}" />`,
+        `      <feOffset dx="${fmt(size / 4)}" dy="${fmt(size / 2)}" />`,
+        `      <feComponentTransfer>`,
+        `        <feFuncA type="linear" slope="0.3" />`,
+        `      </feComponentTransfer>`,
+        `      <feMerge>`,
+        `        <feMergeNode />`,
+        `        <feMergeNode in="SourceGraphic" />`,
+        `      </feMerge>`,
+        `    </filter>`,
+      ].join("\n");
+      this.shadows.set(size, def);
+    }
+    return [["filter", `url(#${/id="([^"]+)"/.exec(def)![1]})`]];
+  }
+
   private presentation(s: Shape): [string, string][] {
     const out: [string, string][] = [];
     for (const k of PASSTHROUGH) {
@@ -333,6 +367,7 @@ class Renderer {
       else if (v.value.t === "num") out.push([k, fmt(v.value.v)]);
       else if (v.value.t === "len") out.push([k, fmt(v.value.len.v)]);
     }
+    out.push(...this.shadow(s));
     return out;
   }
 

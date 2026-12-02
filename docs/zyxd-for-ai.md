@@ -66,10 +66,11 @@ Optional, written first, at most once.
 
 | Attribute | Values |
 | --------- | ------ |
-| `fill`, `stroke` | a color, a gradient name, or `none` |
+| `fill`, `stroke` | a color, a gradient or pattern name, or `none` |
 | `stroke-width` | pixels |
 | `stroke-dasharray` | `"6 4"` for a dashed line |
 | `opacity`, `fill-opacity`, `stroke-opacity` | 0 to 1 |
+| `shadow` | `yes` for a soft shadow, or its size in pixels: `shadow=8`. Use it sparingly, on cards or boxes that should stand out |
 | `rotate` | degrees, clockwise, around the shape's center |
 | `scale` | `2`, or `-1 1` to mirror |
 | `display` | `none` hides the shape, `inline` shows it |

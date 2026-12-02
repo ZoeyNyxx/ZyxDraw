@@ -6,13 +6,14 @@ These work on every shape (`rect`, `circle`, `ellipse`, `line`, `polyline`, `pol
 
 | Attribute        | Description                         | Example           |
 | ---------------- | ----------------------------------- | ----------------- |
-| fill             | Fill color, a [gradient](Gradient.md) name, or `none` | red, #f00, sky, none |
+| fill             | Fill color, a [gradient](Gradient.md) or [pattern](Pattern.md) name, or `none` | red, #f00, sky, none |
 | fill-opacity     | Fill transparency, 0 to 1           | 0.5               |
-| stroke           | Border color, or a [gradient](Gradient.md) name | black, sky |
+| stroke           | Border color, or a [gradient](Gradient.md) or [pattern](Pattern.md) name | black, sky |
 | stroke-width     | Border thickness (pixels)           | 3                 |
 | stroke-opacity   | Border transparency, 0 to 1        | 0.5               |
 | stroke-dasharray | Dashed border, as `"dash gap"`      | "8 4"             |
 | opacity          | Whole shape transparency, 0 to 1    | 0.5               |
+| shadow           | A soft shadow: `yes`, `no` or its size in pixels (see [Shadow](#shadow)) | yes, 8 |
 | display          | `none` hides the shape (see [Hiding shapes](#hiding-shapes)) | none, inline |
 | style            | One or more named styles            | primary, primary bold |
 | clip-path        | Name of a [clip](Clip.md) block     | top-half          |
@@ -129,8 +130,65 @@ front is rect(right-of=back 20, width=50, height=60, fill=orange)
 <rect x="120" width="50" height="60" fill="orange" />
 ```
 
+## Shadow
+
+`shadow=yes` puts a soft shadow under a shape, a little down and to the right. A number sets its size in pixels: how far it falls and how soft it is. `yes` is 4, and `no` (or 0) is none.
+
+- It works on every shape, a group and a custom shape. On a group, the group casts one shadow, as one piece.
+- The shadow is black, partly see-through, so it suits any color. There is one attribute only: no shadow color, glow or blur of its own.
+- It is written as a plain SVG `filter`, one for each size used.
+
+### 1. A card
+
+```python
+card is rect(x=20, y=20, width=160, height=90, radius=8, fill=white, shadow=yes)
+```
+
+```svg
+<defs>
+  <filter id="shadow" filterUnits="userSpaceOnUse" x="-50%" y="-50%" width="200%" height="200%">
+    <feGaussianBlur in="SourceAlpha" stdDeviation="2" />
+    <feOffset dx="1" dy="2" />
+    <feComponentTransfer>
+      <feFuncA type="linear" slope="0.3" />
+    </feComponentTransfer>
+    <feMerge>
+      <feMergeNode />
+      <feMergeNode in="SourceGraphic" />
+    </feMerge>
+  </filter>
+</defs>
+<rect x="20" y="20" width="160" height="90" rx="8" ry="8" fill="white" filter="url(#shadow)" />
+```
+
+### 2. A bigger shadow
+
+```python
+note is rect(x=20, y=20, width=120, height=60, fill=lightyellow, shadow=8)
+```
+
+```svg
+<defs>
+  <filter id="shadow-8" filterUnits="userSpaceOnUse" x="-50%" y="-50%" width="200%" height="200%">
+    <feGaussianBlur in="SourceAlpha" stdDeviation="4" />
+    <feOffset dx="2" dy="4" />
+    <feComponentTransfer>
+      <feFuncA type="linear" slope="0.3" />
+    </feComponentTransfer>
+    <feMerge>
+      <feMergeNode />
+      <feMergeNode in="SourceGraphic" />
+    </feMerge>
+  </filter>
+</defs>
+<rect x="20" y="20" width="120" height="60" fill="lightyellow" filter="url(#shadow-8)" />
+```
+
 ## Errors
 
 | Code | Error |
 | ---- | ----- |
+| `rect(width=10, shadow=big)` | `shadow` takes `yes`, `no` or a size in pixels |
+| `rect(width=10, shadow=-2)` | the size cannot be below 0 |
+| `rect(width=10, shadow=10%)` | the size is in pixels, not percent |
 | `rect(width=10, display=hidden)` | `display` takes only `inline` or `none` |
