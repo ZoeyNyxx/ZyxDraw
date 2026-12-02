@@ -5,7 +5,10 @@ export interface Example {
   file: string;
 }
 
-/** Only drawings without `import`: the demo has no libraries yet (ZoeyNyxx/zyxd#6). */
+/**
+ * Only drawings without `import`: the demo has no libraries yet (ZoeyNyxx/zyxd#6).
+ * An `id` is used in links (`#example=panda`, also from the plugin README): never rename or remove one.
+ */
 export const EXAMPLES: readonly Example[] = [
   { id: "first", title: "First drawing", file: "examples/01_first_example.zyxd" },
   { id: "shapes", title: "Basic shapes", file: "examples/09_shapes.zyxd" },
@@ -19,3 +22,9 @@ export const EXAMPLES: readonly Example[] = [
   { id: "paths", title: "Every kind of path", file: "examples/18_path_demo.zyxd" },
   { id: "logo", title: "ZoeyNyxx logo", file: "examples/04_zoey_nyxx_logo.zyxd" },
 ];
+
+/** The example a `#example=<id>` link names, or null. */
+export function exampleFromHash(hash: string): Example | null {
+  const id = /^#?example=([\w-]+)$/.exec(hash)?.[1];
+  return EXAMPLES.find((e) => e.id === id) ?? null;
+}

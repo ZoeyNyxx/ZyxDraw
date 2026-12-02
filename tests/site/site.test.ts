@@ -2,7 +2,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { compile } from "../../src/index.js";
-import { EXAMPLES } from "../../site/src/examples-list.js";
+import { EXAMPLES, exampleFromHash } from "../../site/src/examples-list.js";
 import { decodeShare, encodeShare } from "../../site/src/share.js";
 
 const root = new URL("../../", import.meta.url);
@@ -16,6 +16,19 @@ describe("demo examples", () => {
 
   it("has unique ids", () => {
     expect(new Set(EXAMPLES.map((e) => e.id)).size).toBe(EXAMPLES.length);
+  });
+
+  it("keeps the ids that links use (the plugin README links to these)", () => {
+    const ids = EXAMPLES.map((e) => e.id);
+    expect(ids).toEqual(expect.arrayContaining(["first", "wireframe", "journey", "kingfisher", "panda"]));
+  });
+
+  it("finds an example from a `#example=` link", () => {
+    expect(exampleFromHash("#example=panda")?.file).toBe("examples/12_teddy.zyxd");
+    expect(exampleFromHash("example=first")?.id).toBe("first");
+    expect(exampleFromHash("#example=nope")).toBeNull();
+    expect(exampleFromHash("#z=abc")).toBeNull();
+    expect(exampleFromHash("")).toBeNull();
   });
 });
 

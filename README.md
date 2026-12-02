@@ -28,7 +28,7 @@ Two boxes joined by an arrow. `api` is placed relative to `web`, so moving `web`
 
 ## Try it online
 
-**[zoeynyxx.github.io/zyxd](https://zoeynyxx.github.io/zyxd/)**: type on the left and the drawing follows on the right, with syntax colors, suggestions and problems underlined. Pick an example, copy a share link that holds the whole drawing, or download it as SVG or PNG. No account, and nothing is sent anywhere: your drawing stays in your browser.
+**[zoeynyxx.github.io/zyxd](https://zoeynyxx.github.io/zyxd/)**: type on the left and the drawing follows on the right, with syntax colors, suggestions and problems underlined. Pick an example, copy a share link that holds the whole drawing, or download it as SVG or PNG. To link to one example, add its name: [`#example=panda`](https://zoeynyxx.github.io/zyxd/#example=panda). No account, and nothing is sent anywhere: your drawing stays in your browser.
 
 The demo can't import libraries yet, and dragging shapes in the drawing comes later ([#6](https://github.com/ZoeyNyxx/zyxd/issues/6)). Both work in the Obsidian plugin.
 
