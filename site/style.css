@@ -1,0 +1,202 @@
+/* The online demo. Light and dark follow the system setting. */
+:root {
+  color-scheme: light dark;
+  --bg: #f6f6f4;
+  --surface: #ffffff;
+  --border: #dcdcd8;
+  --text: #222;
+  --muted: #666;
+  --accent: #7c4dcc;
+  --accent-text: #fff;
+  --active-line: #f3f0fa;
+  --tok-keyword: #8a3fbf;
+  --tok-type: #a3670a;
+  --tok-def: #1f6fbf;
+  --tok-property: #0f7f86;
+  --tok-string: #3d8a2e;
+  --tok-number: #b5541f;
+  --tok-comment: #8a8a8a;
+  --tok-operator: #555;
+  --error: #c62828;
+  --warning: #b26a00;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1b1b1f;
+    --surface: #24242a;
+    --border: #3a3a42;
+    --text: #e6e6e6;
+    --muted: #a0a0a8;
+    --accent: #a07ae6;
+    --accent-text: #111;
+    --active-line: #2c2a36;
+    --tok-keyword: #c678dd;
+    --tok-type: #e5c07b;
+    --tok-def: #61afef;
+    --tok-property: #56b6c2;
+    --tok-string: #98c379;
+    --tok-number: #d19a66;
+    --tok-comment: #7f848e;
+    --tok-operator: #abb2bf;
+    --error: #ef6b6b;
+    --warning: #e0a84a;
+  }
+}
+
+* { box-sizing: border-box; }
+
+html, body { height: 100%; margin: 0; }
+
+body {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  background: var(--bg);
+  color: var(--text);
+}
+
+/* ---- header ---- */
+
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.brand { display: flex; gap: 10px; align-items: center; }
+.brand h1 { margin: 0; font-size: 18px; }
+.tagline { margin: 0; font-size: 13px; color: var(--muted); }
+
+.actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+button, select {
+  font: inherit;
+  font-size: 14px;
+  padding: 6px 12px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+}
+button:hover, select:hover { border-color: var(--accent); }
+#share { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
+
+/* ---- panels ---- */
+
+.panels {
+  display: grid;
+  grid-template-columns: minmax(320px, 45%) 1fr;
+  min-height: 0;
+}
+
+.left-panel {
+  min-height: 0;
+  border-right: 1px solid var(--border);
+  background: var(--surface);
+}
+#editor, #editor .cm-editor { height: 100%; }
+
+.drawing-area {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+  padding: 16px;
+  overflow: auto;
+}
+
+/* The drawing is always on white: its colors are chosen for paper, in any theme. */
+.paper {
+  flex: 1 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 15%);
+}
+/* Fills the width, up to twice its own size (set in main.ts); a tall drawing scrolls. */
+#drawing { width: 100%; }
+#drawing svg { display: block; width: 100%; height: auto; margin: 0 auto; }
+
+.notice {
+  margin: 0;
+  padding: 8px 12px;
+  border-left: 3px solid var(--warning);
+  border-radius: 4px;
+  background: var(--surface);
+  font-size: 14px;
+}
+
+.problems { margin: 0; padding: 0; list-style: none; font-size: 13px; }
+.problem { padding: 4px 8px; border-radius: 4px; cursor: pointer; }
+.problem:hover { background: var(--surface); }
+.problem-line { font-weight: 600; }
+.problem.is-error .problem-line { color: var(--error); }
+.problem.is-warning .problem-line { color: var(--warning); }
+.problem-code { color: var(--muted); font-family: ui-monospace, monospace; }
+
+/* ---- footer ---- */
+
+.bottom {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  justify-content: space-between;
+  padding: 8px 16px;
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 13px;
+}
+.links { display: flex; gap: 16px; }
+a { color: var(--accent); }
+
+.toast {
+  position: fixed;
+  bottom: 48px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 8px 16px;
+  border-radius: 6px;
+  background: var(--text);
+  color: var(--bg);
+  font-size: 14px;
+}
+
+/* ---- the text editor (`#editor` wins over CodeMirror's own light styles) ---- */
+
+#editor .cm-editor { background: var(--surface); color: var(--text); font-size: 14px; }
+#editor .cm-editor.cm-focused { outline: none; }
+#editor .cm-scroller { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; line-height: 1.5; }
+#editor .cm-gutters { background: var(--surface); border-right: 1px solid var(--border); color: var(--muted); }
+#editor .cm-activeLine, #editor .cm-activeLineGutter { background: var(--active-line); }
+#editor .cm-cursor { border-left-color: var(--text); }
+.cm-tooltip, .cm-tooltip-lint { background: var(--surface); color: var(--text); border: 1px solid var(--border); }
+.cm-tooltip-autocomplete ul li[aria-selected] { background: var(--accent); color: var(--accent-text); }
+
+.zyxdraw-tok-keyword { color: var(--tok-keyword); }
+.zyxdraw-tok-type { color: var(--tok-type); }
+.zyxdraw-tok-def { color: var(--tok-def); }
+.zyxdraw-tok-property { color: var(--tok-property); }
+.zyxdraw-tok-string { color: var(--tok-string); }
+.zyxdraw-tok-number, .zyxdraw-tok-atom { color: var(--tok-number); }
+.zyxdraw-tok-comment { color: var(--tok-comment); font-style: italic; }
+.zyxdraw-tok-operator { color: var(--tok-operator); }
+
+/* ---- narrow screens: the drawing above the text ---- */
+
+@media (max-width: 800px) {
+  body { height: auto; }
+  .panels { grid-template-columns: 1fr; }
+  .drawing-area { order: -1; }
+  .left-panel { height: 60vh; border-right: 0; border-top: 1px solid var(--border); }
+}

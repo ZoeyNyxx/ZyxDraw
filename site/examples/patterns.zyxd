@@ -1,0 +1,16 @@
+# Gradients, patterns and a soft shadow.
+# A gradient or a pattern is defined once, then used by name in `fill` or `stroke`.
+canvas(width=440, height=240)
+
+sky is gradient(from=#fdf6e3, to=#c9dcf5, angle=90)
+paper is pattern(type=grid, color=#9db7e0, gap=10, background=#f4f8fe)
+hatch is pattern(color=#e9a27e, gap=6, background=#fff6f1)
+dots is pattern(type=dots, color=steelblue, size=2)
+
+back is rect(x=0, y=0, width=440, height=240, fill=sky)
+plan is rect(x=30, y=40, width=160, height=110, radius=8, fill=paper, stroke=#9db7e0, shadow=yes)
+risk is rect(right-of=plan 50, y=40, width=160, height=110, radius=8, fill=hatch, stroke=#c25a24, shadow=8)
+line(from=plan, to=risk, arrow=end, stroke=#555)
+text("Plan", x=110, y=100, font-size=20, align=middle)
+text("Risk", x=320, y=100, font-size=20, align=middle, fill=#7a2e0b)
+spot is circle(cx=220, cy=195, r=25, fill=dots, stroke=steelblue)

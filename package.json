@@ -52,14 +52,22 @@
   },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p site",
     "test": "vitest run",
     "test:watch": "vitest",
     "lint": "eslint .",
-    "prepublishOnly": "npm run typecheck && npm run lint && npm test && npm run build"
+    "prepublishOnly": "npm run typecheck && npm run lint && npm test && npm run build",
+    "site:build": "node site/build.mjs",
+    "site:serve": "node site/build.mjs --serve"
   },
   "devDependencies": {
+    "@codemirror/autocomplete": "^6.20.4",
+    "@codemirror/commands": "^6.11.2",
+    "@codemirror/lint": "^6.9.8",
+    "@codemirror/state": "^6.7.6",
+    "@codemirror/view": "^6.44.2",
     "@types/node": "^24.19.2",
+    "esbuild": "^0.28.2",
     "eslint": "^10.15.0",
     "typescript": "~5.9.0",
     "typescript-eslint": "^8.73.0",

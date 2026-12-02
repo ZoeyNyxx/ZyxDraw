@@ -26,6 +26,12 @@ line(from=web, to=api, arrow=end, label="HTTPS")
 
 Two boxes joined by an arrow. `api` is placed relative to `web`, so moving `web` moves both, and the line follows its ends. Every `.zyxd` drawing exports to plain SVG that any browser or design tool can open.
 
+## Try it online
+
+**[zoeynyxx.github.io/zyxd](https://zoeynyxx.github.io/zyxd/)**: type on the left and the drawing follows on the right, with syntax colors, suggestions and problems underlined. Pick an example, copy a share link that holds the whole drawing, or download it as SVG or PNG. No account, and nothing is sent anywhere: your drawing stays in your browser.
+
+The demo can't import libraries yet, and dragging shapes in the drawing comes later ([#6](https://github.com/ZoeyNyxx/zyxd/issues/6)). Both work in the Obsidian plugin.
+
 ## Install
 
 ```sh
@@ -105,6 +111,10 @@ Without a browser, the package estimates how wide text is. Shapes that size them
 - [Example drawings](examples/) and [ready-made libraries](library/README.md).
 
 Every example in the shape docs and the AI guide runs as a test, so the docs show what the compiler really makes.
+
+## The demo site
+
+The online demo lives in [`site/`](site/). It is a static page, and it is not part of the npm package. `npm run site:serve` serves it at `http://localhost:8080/` and rebuilds it when its code changes. `npm run site:build` writes it to `site/dist`. Every push to `main` publishes it on GitHub Pages ([`.github/workflows/pages.yml`](.github/workflows/pages.yml)).
 
 ## License
 

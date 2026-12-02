@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>ZyxDraw: drawing as text</title>
+    <meta name="description" content="Try Zyxd in your browser: write a drawing as text and see it drawn as you type. The same language as the ZyxDraw plugin for Obsidian." />
+    <link rel="icon" href="icon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="style.css" />
+    <script type="module" src="app.js"></script>
+  </head>
+  <body>
+    <header class="top">
+      <div class="brand">
+        <img src="icon.svg" alt="" width="28" height="28" />
+        <div>
+          <h1>ZyxDraw</h1>
+          <p class="tagline">Drawing as text. Type on the left, the drawing follows on the right.</p>
+        </div>
+      </div>
+      <nav class="actions">
+        <select id="examples" aria-label="Examples">
+          <option value="">Examples…</option>
+        </select>
+        <button id="share" type="button" title="Copy a link that holds the whole drawing">Share link</button>
+        <button id="download-svg" type="button" title="Download the drawing as plain SVG">SVG</button>
+        <button id="download-png" type="button" title="Download the drawing as an image">PNG</button>
+      </nav>
+    </header>
+
+    <main class="panels">
+      <section class="left-panel" aria-label="Text">
+        <div id="editor"></div>
+      </section>
+      <section class="drawing-area" aria-label="Drawing">
+        <p id="notice" class="notice" hidden>
+          Libraries can't be imported in this demo yet, so imported shapes are missing. They work in the Obsidian plugin.
+        </p>
+        <div class="paper"><div id="drawing"></div></div>
+        <ul id="problems" class="problems" aria-label="Problems"></ul>
+      </section>
+    </main>
+
+    <footer class="bottom">
+      <span>This is a demo: dragging shapes in the drawing comes next. Your drawing stays in this browser.</span>
+      <span class="links">
+        <a href="https://github.com/kapilsharma/ZyxDraw#readme">Get the Obsidian plugin</a>
+        <a href="https://github.com/ZoeyNyxx/zyxd/blob/main/docs/tutorial.md">Tutorial</a>
+        <a href="https://github.com/ZoeyNyxx/zyxd/blob/main/docs/language.md">Language reference</a>
+      </span>
+    </footer>
+
+    <div id="toast" class="toast" role="status" hidden></div>
+  </body>
+</html>
