@@ -6,6 +6,7 @@
     <title>ZyxDraw: drawing as text</title>
     <meta name="description" content="Try Zyxd in your browser: write a drawing as text and see it drawn as you type. The same language as the ZyxDraw plugin for Obsidian." />
     <link rel="icon" href="icon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="app.css" />
     <link rel="stylesheet" href="style.css" />
     <script type="module" src="app.js"></script>
   </head>
@@ -15,7 +16,7 @@
         <img src="icon.svg" alt="" width="28" height="28" />
         <div>
           <h1>ZyxDraw</h1>
-          <p class="tagline">Drawing as text. Type on the left, the drawing follows on the right.</p>
+          <p class="tagline">Drawing as text. Type on the left, or draw on the right: both stay in step.</p>
         </div>
       </div>
       <nav class="actions">
@@ -32,17 +33,20 @@
       <section class="left-panel" aria-label="Text">
         <div id="editor"></div>
       </section>
-      <section class="drawing-area" aria-label="Drawing">
+      <section class="drawing-panel" aria-label="Drawing">
         <p id="notice" class="notice" hidden>
           Libraries can't be imported in this demo yet, so imported shapes are missing. They work in the Obsidian plugin.
         </p>
-        <div class="paper"><div id="drawing"></div></div>
-        <div id="problems" class="problems" aria-label="Problems"></div>
+        <div id="drawing-area"></div>
+        <div class="status">
+          <div id="problems" class="problems" aria-label="Problems"></div>
+          <span id="coordinates" class="zyxdraw-coordinates is-hidden"></span>
+        </div>
       </section>
     </main>
 
     <footer class="bottom">
-      <span>This is a demo: dragging shapes in the drawing comes next. Your drawing stays in this browser.</span>
+      <span>Drag, draw and right-click in the drawing: the text follows. Your drawing stays in this browser.</span>
       <span class="links">
         <a href="https://github.com/kapilsharma/ZyxDraw#readme">Get the Obsidian plugin</a>
         <a href="https://github.com/ZoeyNyxx/zyxd/blob/main/docs/tutorial.md">Tutorial</a>

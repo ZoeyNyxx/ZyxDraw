@@ -28,9 +28,9 @@ Two boxes joined by an arrow. `api` is placed relative to `web`, so moving `web`
 
 ## Try it online
 
-**[zoeynyxx.github.io/zyxd](https://zoeynyxx.github.io/zyxd/)**: type on the left and the drawing follows on the right, with syntax colors, suggestions and problems underlined. Pick an example, copy a share link that holds the whole drawing, or download it as SVG or PNG. To link to one example, add its name: [`#example=panda`](https://zoeynyxx.github.io/zyxd/#example=panda). No account, and nothing is sent anywhere: your drawing stays in your browser.
+**[zoeynyxx.github.io/zyxd](https://zoeynyxx.github.io/zyxd/)**: type on the left, or draw on the right: drag, resize, draw with every tool, right-click for more. Every change in the drawing is a small edit of the text, as in the Obsidian plugin. Pick an example, copy a share link that holds the whole drawing, or download it as SVG or PNG. To link to one example, add its name: [`#example=panda`](https://zoeynyxx.github.io/zyxd/#example=panda). No account, and nothing is sent anywhere: your drawing stays in your browser.
 
-The demo can't import libraries yet, and dragging shapes in the drawing comes later ([#6](https://github.com/ZoeyNyxx/zyxd/issues/6)). Both work in the Obsidian plugin.
+The demo can't import libraries yet, and it has no Attributes or Layers yet ([#6](https://github.com/ZoeyNyxx/zyxd/issues/6)). Both are in the Obsidian plugin.
 
 ## Install
 
@@ -82,6 +82,7 @@ The parts of a Zyxd editor for browsers, shared by the Obsidian plugin and the [
 - `mountSvg`, `renderDiagnostics`: show a drawing and its list of problems in an element.
 - `createCanvasMeasurer()`: measures text with the browser's fonts, for `compile`'s `measurer` option.
 - `svgToPng`: a PNG of a drawing.
+- `DrawingEditor`: the drawing area, with its toolbar and tools. Every change it makes is a text edit, passed to your `DrawingHost`. What looks different in each program (notices, right-click menus, icons) comes from an `EditorUi` you pass in. Its styles are in `@zoeynyxx/zyxd/editor/drawing.css`, written with Obsidian's CSS variable names (`--interactive-accent`, `--background-primary`, ...): outside Obsidian, define those with your colors. The demo's `site/style.css` shows how.
 
 CodeMirror is a peer dependency: install `@codemirror/state`, `@codemirror/view` and `@codemirror/autocomplete` yourself, so the page has one copy. The rest of the package doesn't need them.
 
@@ -92,7 +93,7 @@ import { zyxLanguageSupport } from "@zoeynyxx/zyxd/editor";
 new EditorView({ parent: document.body, doc: text, extensions: [zyxLanguageSupport()] });
 ```
 
-The drawing area moves here next ([#6](https://github.com/ZoeyNyxx/zyxd/issues/6)). This entry point is unstable too.
+The Attributes and layers panels move here next ([#6](https://github.com/ZoeyNyxx/zyxd/issues/6)). This entry point is unstable too.
 
 ## The `zyxd` command
 

@@ -22,7 +22,9 @@
     "url": "https://github.com/ZoeyNyxx/zyxd/issues"
   },
   "type": "module",
-  "sideEffects": false,
+  "sideEffects": [
+    "*.css"
+  ],
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
@@ -36,6 +38,7 @@
       "types": "./dist/editor/index.d.ts",
       "default": "./dist/editor/index.js"
     },
+    "./editor/drawing.css": "./dist/editor/drawing.css",
     "./package.json": "./package.json"
   },
   "bin": {
@@ -55,7 +58,7 @@
     "node": ">=18"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.build.json",
+    "build": "tsc -p tsconfig.build.json && node -e \"require('fs').copyFileSync('src/editor/drawing.css', 'dist/editor/drawing.css')\"",
     "typecheck": "tsc --noEmit && tsc --noEmit -p src/editor && tsc --noEmit -p tests/editor && tsc --noEmit -p site",
     "test": "vitest run",
     "test:watch": "vitest",
@@ -89,6 +92,7 @@
     "@types/node": "^24.19.2",
     "esbuild": "^0.28.2",
     "eslint": "^10.15.0",
+    "lucide": "^1.86.0",
     "typescript": "~5.9.0",
     "typescript-eslint": "^8.73.0",
     "vitest": "^5.1.1"
