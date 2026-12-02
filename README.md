@@ -97,11 +97,12 @@ Also here: `AttributesForm` (every attribute of the selected shape), `LayersView
 
 ## The `zyxd` command
 
-Check and render drawings from a terminal, a script or an AI agent. Without installing anything:
+Check, render and inspect drawings from a terminal, a script or an AI agent. Without installing anything:
 
 ```sh
 npx @zoeynyxx/zyxd check drawing.zyxd
 npx @zoeynyxx/zyxd render drawing.zyxd -o drawing.svg
+npx @zoeynyxx/zyxd inspect drawing.zyxd
 ```
 
 In a project that has the package installed, or after `npm install -g @zoeynyxx/zyxd`, the command is `zyxd`:
@@ -112,12 +113,13 @@ zyxd check drawing.zyxd
 
 - `check` prints each problem as `file:line:column: severity code: message`.
 - `render` writes the SVG and prints the problems.
+- `inspect` prints the drawing's structure as JSON: every shape with its name, type, the line it is written on and its box in the drawing's own numbers (after anchors, groups and rotation), which group and layer it is in and whether it is hidden; the words of texts and labels; the text values given to custom shapes; connectors with what they join and their two ends; and the problems. The parts of a custom shape are not listed, only its use. The JSON's shape is **unstable** while `format` is `zyxd-inspect/0`. In code: `inspect(source, compile(source))`.
 - `--json` prints the result as JSON, for scripts and agents.
 - A misspelled name gets a likely fix: `Unknown shape \`apii\`. Did you mean \`api\`?`. In JSON, the problem also has a `suggestion` with the name to write and where the misspelled one is.
 - `--library <folder>` also looks for imported libraries there, after the drawing's own folder.
 - The exit code is 0 when there are no errors (warnings are fine), 1 when the drawing has errors, and 2 when the command could not run.
 
-**For AI agents:** write the drawing, run `zyxd check --json`, fix the problems it lists, and check again before you answer. Read [the guide for AI assistants](docs/zyxd-for-ai.md) first: Zyxd is new, so don't guess its syntax from SVG or other diagram languages.
+**For AI agents:** write the drawing, run `zyxd check --json`, fix the problems it lists, and check again before you answer. After a person has changed the drawing, run `zyxd inspect` to see where everything is now before you change it. Read [the guide for AI assistants](docs/zyxd-for-ai.md) first: Zyxd is new, so don't guess its syntax from SVG or other diagram languages.
 
 ## Text size outside a browser
 

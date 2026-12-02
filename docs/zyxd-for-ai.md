@@ -368,6 +368,14 @@ npx @zoeynyxx/zyxd render drawing.zyxd -o drawing.svg
 
 The SVG is a plain image file. If you can look at images, turn it into a PNG with a tool you already have (a headless browser, or an SVG converter) and look at it: labels inside their boxes, arrows going the right way, nothing outside the canvas. A command that writes the PNG itself is planned.
 
+To know where everything is, for example after a person has dragged shapes around, inspect it:
+
+```sh
+npx @zoeynyxx/zyxd inspect drawing.zyxd
+```
+
+It prints JSON: each shape's `name`, `path`, `type`, `line` and `box` (`x`, `y`, `width`, `height` in the drawing's own numbers, after anchors, groups and rotation), its `parent` and `layer`, and whether it is `hidden`; the `text` of texts and line labels; for a custom shape's use, `uses` and the text values it was given (`args`); `connectors`, with `from`, `to` and their `start` and `end`; and the `problems`. Read it before you change a drawing someone else has edited: the text says `right-of=web 60`, the JSON says where that is. Its shape is unstable while `format` is `zyxd-inspect/0`.
+
 A drawing that imports a library looks for it next to the drawing first. To also look in another folder, add `--library <folder>`. With no library, define custom shapes in the drawing itself (section 7).
 
 ## 13. Checklist before you answer

@@ -1,17 +1,22 @@
-// The `zyxd` command: check and render Zyxd drawings without an editor. `bin.ts` runs it.
+// The `zyxd` command: check, render and inspect Zyxd drawings without an editor. `bin.ts` runs it.
 // With bin.ts, the only files in src/ that use Node or the file system.
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { compileWithImports } from "./compile.js";
-import type { Diagnostic } from "./diagnostics.js";
+import { compileWithImports, type CompileResult } from "./compile.js";
+import { inspect, problemsOf, type Problem } from "./inspect.js";
+
+export type { Problem } from "./inspect.js";
 
 const USAGE = `Usage:
   zyxd check <file.zyxd> [--json] [--library <folder>]
   zyxd render <file.zyxd> -o <out.svg> [--json] [--library <folder>]
+  zyxd inspect <file.zyxd> [--library <folder>]
   zyxd --version
 
 check    prints the problems in a drawing. Exit code 1 when there is an error.
 render   writes the drawing as SVG and prints its problems. Exit code 1 when there is an error.
+inspect  prints the drawing's shapes, their boxes, connectors and problems as JSON (unstable:
+         see "format"). Exit code 1 when there is an error.
 
 --json            print the result as JSON
 --library <dir>   also look for imported libraries here, after the drawing's own folder
@@ -21,20 +26,6 @@ render   writes the drawing as SVG and prints its problems. Exit code 1 when the
 const EXIT_OK = 0;
 const EXIT_ERRORS = 1;
 const EXIT_USAGE = 2;
-
-export interface Problem {
-  severity: Diagnostic["severity"];
-  code: string;
-  message: string;
-  /** 1-based. */
-  line: number;
-  /** 1-based. */
-  column: number;
-  endLine: number;
-  endColumn: number;
-  /** "Did you mean" (ZoeyNyxx/zyxd#7): the name to write, and where the misspelled one is (1-based). */
-  suggestion?: { text: string; line: number; column: number; endLine: number; endColumn: number };
-}
 
 export interface CheckResult {
   file: string;
@@ -68,20 +59,13 @@ function parseArgs(argv: string[]): Args | string {
   return args;
 }
 
-/** 1-based line and column of a position in the text. */
-function lineColumn(text: string, pos: number): { line: number; column: number } {
-  const before = text.slice(0, pos);
-  const line = before.split("\n").length;
-  return { line, column: pos - before.lastIndexOf("\n") };
-}
-
 // The core finds libraries by paths with "/" and no leading slash. Absolute paths keep that form:
 // "C:/a/b" on Windows, "home/a/b" for "/home/a/b" elsewhere.
 const toCorePath = (p: string) => p.replace(/\\/g, "/").replace(/^\/+/, "");
 const fromCorePath = (p: string) => (/^[A-Za-z]:/.test(p) ? p : `/${p}`);
 
-/** Checks (and with `out`, renders) one drawing. Throws only when a file can't be read or written. */
-export async function run(file: string, options: { out?: string; library?: string } = {}): Promise<CheckResult> {
+/** Compiles one drawing, with its imports from disk. Throws only when the file can't be read. */
+async function compileFile(file: string, library?: string): Promise<{ source: string; result: CompileResult }> {
   const abs = resolve(file);
   const source = readFileSync(abs, "utf8");
   const result = await compileWithImports(
@@ -92,20 +76,16 @@ export async function run(file: string, options: { out?: string; library?: strin
     },
     {
       path: toCorePath(abs),
-      libraryFolder: options.library === undefined ? undefined : toCorePath(resolve(options.library)),
+      libraryFolder: library === undefined ? undefined : toCorePath(resolve(library)),
     },
   );
-  const problems = result.diagnostics.map((d): Problem => {
-    const start = lineColumn(source, d.range.start);
-    const end = lineColumn(source, d.range.end);
-    const problem: Problem = { severity: d.severity, code: d.code, message: d.message, ...start, endLine: end.line, endColumn: end.column };
-    if (d.suggestion) {
-      const from = lineColumn(source, d.suggestion.range.start);
-      const to = lineColumn(source, d.suggestion.range.end);
-      problem.suggestion = { text: d.suggestion.text, ...from, endLine: to.line, endColumn: to.column };
-    }
-    return problem;
-  });
+  return { source, result };
+}
+
+/** Checks (and with `out`, renders) one drawing. Throws only when a file can't be read or written. */
+export async function run(file: string, options: { out?: string; library?: string } = {}): Promise<CheckResult> {
+  const { source, result } = await compileFile(file, options.library);
+  const problems: Problem[] = problemsOf(source, result.diagnostics);
   const out: CheckResult = {
     file,
     errors: problems.filter((p) => p.severity === "error").length,
@@ -148,10 +128,23 @@ export async function main(argv: string[], print = (s: string) => console.log(s)
     return EXIT_USAGE;
   };
   if (typeof args === "string") return fail(args);
-  if (args.command !== "check" && args.command !== "render") return fail(`Unknown command: ${args.command}`);
+  if (!["check", "render", "inspect"].includes(args.command)) return fail(`Unknown command: ${args.command}`);
   if (args.file === undefined) return fail(`${args.command} needs a .zyxd file`);
   if (args.command === "render" && args.out === undefined) return fail("render needs -o <out.svg>");
-  if (args.command === "check" && args.out !== undefined) return fail("check writes no file: use render for -o");
+  if (args.command !== "render" && args.out !== undefined) return fail(`${args.command} writes no file: use render for -o`);
+
+  if (args.command === "inspect") {
+    // Always JSON: it is for scripts and agents (`--json` is accepted and changes nothing).
+    try {
+      const { source, result } = await compileFile(args.file, args.library);
+      const data = inspect(source, result);
+      print(JSON.stringify(data, null, 2));
+      return data.errors > 0 ? EXIT_ERRORS : EXIT_OK;
+    } catch (e) {
+      printError(e instanceof Error ? e.message : String(e));
+      return EXIT_USAGE;
+    }
+  }
 
   let result: CheckResult;
   try {

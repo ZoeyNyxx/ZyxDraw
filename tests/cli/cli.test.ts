@@ -50,6 +50,20 @@ describe("zyxd check", () => {
     expect(unknown).toMatchObject({ severity: "error", line: 3, column: 16 });
   });
 
+  it("inspect prints the shapes, boxes and connectors as JSON, exit code 0 (ZoeyNyxx/zyxd#8)", async () => {
+    const r = await run("inspect", file("good.zyxd", GOOD));
+    expect(r.code).toBe(0);
+    const json = JSON.parse(r.out) as { format: string; shapes: { name: string; box: unknown }[] };
+    expect(json.format).toBe("zyxd-inspect/0");
+    expect(json.shapes).toEqual([expect.objectContaining({ name: "box", box: { x: 10, y: 10, width: 80, height: 40 } })]);
+  });
+
+  it("inspect: exit code 1 with errors, and 2 for a missing file or -o", async () => {
+    expect((await run("inspect", file("bad.zyxd", BAD))).code).toBe(1);
+    expect((await run("inspect", join(dir, "nothing.zyxd"))).code).toBe(2);
+    expect((await run("inspect", file("good.zyxd", GOOD), "-o", "x.svg")).code).toBe(2);
+  });
+
   it("gives a misspelled name's likely fix in JSON (ZoeyNyxx/zyxd#7)", async () => {
     const src = "canvas(width=200, height=100)\napi is rect(x=10, y=10, width=40, height=40)\nline(from=apii, to=api)\n";
     const json = JSON.parse((await run("check", file("typo.zyxd", src), "--json")).out) as CheckResult;
