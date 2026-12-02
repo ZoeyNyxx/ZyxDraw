@@ -27,7 +27,10 @@ describe("inspect", () => {
     expect(data.format).toBe(INSPECT_FORMAT);
     expect(data.frame).toEqual({ x: 0, y: 0, width: 400, height: 300, infinite: false });
     expect(data.errors).toBe(0);
-    expect(data.problems).toEqual([]);
+    expect(data.warnings).toBe(0);
+    // The line from g.a to api runs through g.b: a layout hint (ZYX303), listed with the problems.
+    expect(data.hints).toBe(1);
+    expect(data.problems).toEqual([expect.objectContaining({ severity: "hint", code: "ZYX303", line: 13 })]);
   });
 
   it("lists shapes in drawing order with their boxes in drawing coordinates", () => {

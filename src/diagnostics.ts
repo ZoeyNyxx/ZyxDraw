@@ -1,6 +1,7 @@
 import type { SourceRange } from "./syntax/ast.js";
 
-export type Severity = "error" | "warning";
+/** `hint` (ZoeyNyxx/zyxd#9): likely a mistake in the layout, never an error; editors show it faintly. */
+export type Severity = "error" | "warning" | "hint";
 
 /** "Did you mean" (ZoeyNyxx/zyxd#7): the known name to write instead of a misspelled one. */
 export interface Suggestion {
@@ -30,6 +31,7 @@ export interface DidYouMean {
  *   ZYX0xx  syntax (parser)
  *   ZYX1xx  meaning (resolve)
  *   ZYX2xx  layout
+ *   ZYX3xx  layout hints: likely mistakes, never errors (severity `hint`)
  */
 export const Code = {
   UnclosedParen: "ZYX001",
@@ -95,6 +97,13 @@ export const Code = {
   PercentNeedsSize: "ZYX204",
   AnchorToLine: "ZYX205",
   LayoutLimit: "ZYX206",
+
+  /** A text mostly inside a shape, but crossing its edge (issue #9). */
+  TextSpills: "ZYX301",
+  /** A shape entirely outside a fixed-size canvas. */
+  OutsideCanvas: "ZYX302",
+  /** A connector running through a shape it does not join. */
+  LineThroughShape: "ZYX303",
 } as const;
 
 export class Diagnostics {
@@ -111,6 +120,11 @@ export class Diagnostics {
 
   warning(code: string, message: string, range: SourceRange, suggest?: DidYouMean | null): void {
     this.add(this.make(code, message, "warning", range, suggest));
+  }
+
+  /** A likely mistake in the layout (ZoeyNyxx/zyxd#9): never an error. */
+  hint(code: string, message: string, range: SourceRange): void {
+    this.add(this.make(code, message, "hint", range));
   }
 
   private make(code: string, message: string, severity: Severity, range: SourceRange, suggest?: DidYouMean | null): Diagnostic {
@@ -166,6 +180,7 @@ export class ScopedDiagnostics extends Diagnostics {
     const line = this.source !== undefined ? ` (line ${this.source.slice(0, d.range.start).split("\n").length})` : "";
     const message = `${this.prefix}${d.message}${line}`;
     if (d.severity === "error") this.parent.error(d.code, message, this.range);
-    else this.parent.warning(d.code, message, this.range);
+    else if (d.severity === "warning") this.parent.warning(d.code, message, this.range);
+    else this.parent.hint(d.code, message, this.range);
   }
 }

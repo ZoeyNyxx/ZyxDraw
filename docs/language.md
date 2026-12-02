@@ -304,3 +304,15 @@ When a name is misspelled, the problem says which known name is closest:
 | `fill=hatchh` (a pattern is called `hatch`) | `hatchh` is not a color, gradient or pattern. Did you mean `hatch`? (a warning: the shape is still drawn) |
 
 It works the same for clips, gradients, patterns, imported names and the parameters of custom shapes. A name is only suggested when one is clearly closest; with two equally close, or none close, the problem says what was not found and nothing more. A name a library has but does not export is never suggested: export it, or use one the library exports.
+
+### Layout hints
+
+Some drawings are correct text but almost surely not what was meant. ZyxDraw marks these as **hints**: shown faintly, never errors, and the drawing draws as written. `zyxd check` counts them but still exits with 0.
+
+| Code | When |
+| ---- | ---- |
+| `ZYX301` | A text sits on a shape but reaches out of it: a label too long for its box. For a custom shape, the hint is on its use: make it wider or the text shorter |
+| `ZYX302` | A shape is entirely outside a fixed-size canvas, so it does not show. A shape partly outside (a background that bleeds off the edge) gets no hint, and neither does an infinite canvas |
+| `ZYX303` | A connector (a line with `from` / `to`) runs through a shape it does not join |
+
+Overlapping shapes are usually on purpose (text on a box, shapes in a group, a line over a background), so they get no hint. Hidden shapes, rotated or scaled ones (for `ZYX301`), and a library's preview get none either. Outside a browser, text width is estimated, so a text that just fits can get a hint in `zyxd check` and none in ZyxDraw.

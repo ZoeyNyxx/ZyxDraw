@@ -192,7 +192,8 @@ describe("performance", () => {
     const start = performance.now();
     const { diagnostics } = compile(lines.join("\n"));
     const ms = performance.now() - start;
-    expect(diagnostics).toEqual([]);
+    // Most of these shapes are past the 400 wide canvas: hints (ZYX302), which is right.
+    expect(diagnostics.filter((d) => d.severity !== "hint")).toEqual([]);
     expect(ms).toBeLessThan(1500);
   });
 });

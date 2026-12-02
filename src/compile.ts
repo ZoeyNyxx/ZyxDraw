@@ -1,5 +1,6 @@
 // Source text to SVG. Pure TypeScript: no DOM, no file access.
 import { fitInfiniteFrame } from "./bounds.js";
+import { layoutHints } from "./hints.js";
 import { Diagnostics, type Diagnostic } from "./diagnostics.js";
 import { arrangeGallery } from "./gallery.js";
 import { approxMeasurer, layout, type Scene, type TextMeasurer } from "./layout/layout.js";
@@ -56,6 +57,8 @@ export function compile(source: string, options: CompileOptions = {}): CompileRe
   }
   const scene = layout(model, diags, measurer);
   fitInfiniteFrame(scene);
+  // A library's gallery is laid out by ZyxDraw, not the author: no hints there.
+  if (!model.gallery) layoutHints(scene, diags);
   const svg = render(scene, { metadata: options.metadata });
   diags.placeSuggestions(source);
   const diagnostics = [...diags.list].sort((a, b) => a.range.start - b.range.start);

@@ -64,6 +64,16 @@ describe("zyxd check", () => {
     expect((await run("inspect", file("good.zyxd", GOOD), "-o", "x.svg")).code).toBe(2);
   });
 
+  it("counts layout hints, which never change the exit code (ZoeyNyxx/zyxd#9)", async () => {
+    const f = file("hint.zyxd", "canvas(width=200, height=100)\nlost is rect(x=500, y=10, width=20, height=20)\n");
+    const r = await run("check", f);
+    expect(r.code).toBe(0);
+    expect(r.out).toContain(`${f}:2:1: hint ZYX302:`);
+    expect(r.out).toContain("0 errors, 0 warnings, 1 hint");
+    const json = JSON.parse((await run("check", f, "--json")).out) as CheckResult;
+    expect(json).toMatchObject({ errors: 0, warnings: 0, hints: 1 });
+  });
+
   it("gives a misspelled name's likely fix in JSON (ZoeyNyxx/zyxd#7)", async () => {
     const src = "canvas(width=200, height=100)\napi is rect(x=10, y=10, width=40, height=40)\nline(from=apii, to=api)\n";
     const json = JSON.parse((await run("check", file("typo.zyxd", src), "--json")).out) as CheckResult;

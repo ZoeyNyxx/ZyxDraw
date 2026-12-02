@@ -269,6 +269,9 @@ button:hover, select:hover { border-color: var(--accent); }
 .zyxdraw-problem-line { font-weight: 600; }
 .zyxdraw-problem.is-error .zyxdraw-problem-line { color: var(--error); }
 .zyxdraw-problem.is-warning .zyxdraw-problem-line { color: var(--warning); }
+/* Layout hints (ZoeyNyxx/zyxd#9): faint, never in the way. */
+.zyxdraw-problem.is-hint { color: var(--muted); }
+.zyxdraw-problem.is-hint .zyxdraw-problem-line { color: var(--muted); font-weight: normal; }
 .zyxdraw-problem-code { color: var(--muted); font-family: ui-monospace, monospace; }
 
 /* ---- footer ---- */

@@ -116,6 +116,7 @@ zyxd check drawing.zyxd
 - `inspect` prints the drawing's structure as JSON: every shape with its name, type, the line it is written on and its box in the drawing's own numbers (after anchors, groups and rotation), which group and layer it is in and whether it is hidden; the words of texts and labels; the text values given to custom shapes; connectors with what they join and their two ends; and the problems. The parts of a custom shape are not listed, only its use. The JSON's shape is **unstable** while `format` is `zyxd-inspect/0`. In code: `inspect(source, compile(source))`.
 - `--json` prints the result as JSON, for scripts and agents.
 - A misspelled name gets a likely fix: `Unknown shape \`apii\`. Did you mean \`api\`?`. In JSON, the problem also has a `suggestion` with the name to write and where the misspelled one is.
+- Layout hints (`ZYX301`–`ZYX303`) point at likely mistakes that are not errors: a text spilling out of its box, a shape outside the canvas, a connector running through a shape. They are counted but never change the exit code.
 - `--library <folder>` also looks for imported libraries there, after the drawing's own folder.
 - The exit code is 0 when there are no errors (warnings are fine), 1 when the drawing has errors, and 2 when the command could not run.
 

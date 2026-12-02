@@ -82,6 +82,80 @@ export function fitInfiniteFrame(scene: Scene): void {
   f.height = round(Math.ceil(b.maxY) + INFINITE_PADDING - f.y);
 }
 
+/** A box in drawing (frame) coordinates. */
+export interface DrawingBox {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+/**
+ * Where shapes are drawn, in drawing coordinates, after anchors, groups and rotate / scale: each
+ * shape's box, or the box around it when it or a group around it is turned (no stroke added).
+ * `point` turns a point of a shape (frame coordinates, as if not turned) the way the SVG does.
+ * Used by `inspect` (ZoeyNyxx/zyxd#8) and the layout hints (#9).
+ */
+export function drawingBoxes(scene: Scene): {
+  box: (s: Shape) => DrawingBox | null;
+  point: (s: Shape, p: { x: number; y: number }) => { x: number; y: number };
+} {
+  const centers = new Map<number, { x: number; y: number }>();
+  const boxes = new Map<number, DrawingBox | null>();
+  const turn = (s: Shape, p: { x: number; y: number }) => {
+    const t = shapeTransform(s);
+    if (!t) return p;
+    let c = centers.get(s.id);
+    if (!c) {
+      const g = geometry(scene, s);
+      c = g ? { x: g.box.x + g.box.w / 2, y: g.box.y + g.box.h / 2 } : { x: 0, y: 0 };
+      centers.set(s.id, c);
+    }
+    const a = (t.rotate * Math.PI) / 180;
+    const dx = (p.x - c.x) * t.sx;
+    const dy = (p.y - c.y) * t.sy;
+    return { x: c.x + dx * Math.cos(a) - dy * Math.sin(a), y: c.y + dx * Math.sin(a) + dy * Math.cos(a) };
+  };
+  const point = (s: Shape, p: { x: number; y: number }) => {
+    for (let o: Shape | null = s; o; o = o.parent) p = turn(o, p);
+    return p;
+  };
+  const box = (s: Shape): DrawingBox | null => {
+    if (boxes.has(s.id)) return boxes.get(s.id)!;
+    const g = geometry(scene, s);
+    let out: DrawingBox | null = null;
+    if (g) {
+      const { x, y, w, h } = g.box;
+      const corners = [
+        { x, y },
+        { x: x + w, y },
+        { x, y: y + h },
+        { x: x + w, y: y + h },
+      ].map((p) => point(s, p));
+      const xs = corners.map((p) => p.x);
+      const ys = corners.map((p) => p.y);
+      const minX = Math.min(...xs);
+      const minY = Math.min(...ys);
+      out = { x: minX, y: minY, w: Math.max(...xs) - minX, h: Math.max(...ys) - minY };
+    }
+    boxes.set(s.id, out);
+    return out;
+  };
+  return { box, point };
+}
+
+/** A line's two ends in drawing coordinates, or null when it was not placed. `point` is from `drawingBoxes`. */
+export function lineEnds(
+  scene: Scene,
+  s: Shape,
+  point: (s: Shape, p: { x: number; y: number }) => { x: number; y: number },
+): [{ x: number; y: number }, { x: number; y: number }] | null {
+  const ends = scene.placed.get(s.id)?.line;
+  const g = geometry(scene, s);
+  if (!ends || !g) return null;
+  return [point(s, { x: ends.x1 + g.origin.x, y: ends.y1 + g.origin.y }), point(s, { x: ends.x2 + g.origin.x, y: ends.y2 + g.origin.y })];
+}
+
 /** Half the stroke width when the shape has a stroke (SVG draws it centered on the outline). */
 function strokeHalf(s: Shape): number {
   const stroke = s.attrs.get("stroke");

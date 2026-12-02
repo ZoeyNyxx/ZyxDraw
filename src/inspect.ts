@@ -7,10 +7,9 @@
  */
 import type { CompileResult } from "./compile.js";
 import type { Diagnostic } from "./diagnostics.js";
-import { geometry } from "./edit/edit.js";
+import { drawingBoxes, lineEnds } from "./bounds.js";
 import { isHiddenInDrawing, layerOf } from "./edit/visibility.js";
 import type { Shape } from "./resolve/resolve.js";
-import { shapeTransform } from "./transform.js";
 
 export const INSPECT_FORMAT = "zyxd-inspect/0";
 
@@ -85,6 +84,8 @@ export interface InspectResult {
   problems: Problem[];
   errors: number;
   warnings: number;
+  /** Likely layout mistakes (ZoeyNyxx/zyxd#9). */
+  hints: number;
 }
 
 /** 1-based line and column of a position in the text. */
@@ -119,47 +120,17 @@ export function inspect(source: string, result: CompileResult): InspectResult {
   const shapes: InspectShape[] = [];
   const connectors: InspectConnector[] = [];
 
-  // Each shape's transform turns around its box center (frame coordinates), as in the SVG.
-  const centers = new Map<number, { x: number; y: number }>();
-  const turn = (s: Shape, p: { x: number; y: number }) => {
-    const t = shapeTransform(s);
-    if (!t) return p;
-    let c = centers.get(s.id);
-    if (!c) {
-      const g = geometry(scene, s);
-      c = g ? { x: g.box.x + g.box.w / 2, y: g.box.y + g.box.h / 2 } : { x: 0, y: 0 };
-      centers.set(s.id, c);
-    }
-    const a = (t.rotate * Math.PI) / 180;
-    const dx = (p.x - c.x) * t.sx;
-    const dy = (p.y - c.y) * t.sy;
-    return { x: c.x + dx * Math.cos(a) - dy * Math.sin(a), y: c.y + dx * Math.sin(a) + dy * Math.cos(a) };
-  };
-  const turned = (s: Shape, p: { x: number; y: number }) => {
-    for (let o: Shape | null = s; o; o = o.parent) p = turn(o, p);
-    return p;
-  };
+  const { box: boxOf, point } = drawingBoxes(scene);
 
   const visit = (s: Shape) => {
-    const g = geometry(scene, s);
-    if (g) {
-      const { x, y, w, h } = g.box;
-      const corners = [
-        { x, y },
-        { x: x + w, y },
-        { x, y: y + h },
-        { x: x + w, y: y + h },
-      ].map((p) => turned(s, p));
-      const xs = corners.map((p) => p.x);
-      const ys = corners.map((p) => p.y);
-      const minX = Math.min(...xs);
-      const minY = Math.min(...ys);
+    const b = boxOf(s);
+    if (b) {
       const entry: InspectShape = {
         name: s.name ?? null,
         path: s.path,
         type: s.type,
         line: line(s),
-        box: { x: r2(minX), y: r2(minY), width: r2(Math.max(...xs) - minX), height: r2(Math.max(...ys) - minY) },
+        box: { x: r2(b.x), y: r2(b.y), width: r2(b.w), height: r2(b.h) },
         parent: s.parent?.path ?? null,
         layer: s.layer ? null : (layerOf(s)?.path ?? null),
         hidden: isHiddenInDrawing(s),
@@ -177,11 +148,9 @@ export function inspect(source: string, result: CompileResult): InspectResult {
 
       const from = s.attrs.get("from");
       const to = s.attrs.get("to");
-      const ends = scene.placed.get(s.id)?.line;
-      if (s.type === "line" && (from || to) && ends) {
-        const o = { x: g.origin.x, y: g.origin.y };
-        const start = turned(s, { x: ends.x1 + o.x, y: ends.y1 + o.y });
-        const end = turned(s, { x: ends.x2 + o.x, y: ends.y2 + o.y });
+      const ends = s.type === "line" && (from || to) ? lineEnds(scene, s, point) : null;
+      if (ends) {
+        const [start, end] = ends;
         connectors.push({
           path: s.path,
           name: s.name ?? null,
@@ -209,6 +178,7 @@ export function inspect(source: string, result: CompileResult): InspectResult {
     problems,
     errors: problems.filter((p) => p.severity === "error").length,
     warnings: problems.filter((p) => p.severity === "warning").length,
+    hints: problems.filter((p) => p.severity === "hint").length,
   };
 }
 

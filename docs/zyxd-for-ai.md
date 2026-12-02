@@ -356,6 +356,8 @@ It prints one line per problem, as `file:line:column: severity code: message`, a
 
 When a name is misspelled, the message ends with a likely fix: `Unknown shape \`apii\`. Did you mean \`api\`?`. In the JSON, such a problem also has a `suggestion`: the `text` to write and where the misspelled name is (`line`, `column`, `endLine`, `endColumn`). Check that it is the name you meant before you use it.
 
+Problems with severity `hint` (codes `ZYX301` to `ZYX303`) are likely layout mistakes, not errors: a text spilling out of its box, a shape outside the canvas, a connector running through a shape. Fix them unless the drawing really means it.
+
 1. Write the drawing and run `check`.
 2. Fix exactly the lines it names. Section 11 explains most codes.
 3. Run `check` again until it reports `0 errors`.

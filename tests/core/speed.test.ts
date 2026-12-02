@@ -90,7 +90,8 @@ describe("speed", () => {
 
   it(`compiles ${LARGE} (1,000 services, 1,332 connectors) in under 1.5 s (about 0.16 s today)`, () => {
     const source = readFileSync(join(EXAMPLES, LARGE), "utf8");
-    expect(compile(source).diagnostics).toEqual([]);
+    // Its straight connectors cross rows of services: layout hints (ZYX303), and no other problems.
+    expect(compile(source).diagnostics.filter((d) => d.severity !== "hint")).toEqual([]);
     const ms = medianMs(() => compile(source, { metadata: true }), 3);
     expect(ms).toBeLessThan(1500);
   }, 60_000);

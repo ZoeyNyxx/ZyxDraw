@@ -31,6 +31,8 @@ export interface CheckResult {
   file: string;
   errors: number;
   warnings: number;
+  /** Likely layout mistakes (ZoeyNyxx/zyxd#9): never change the exit code. */
+  hints: number;
   problems: Problem[];
   /** Only for render. */
   output?: string;
@@ -90,6 +92,7 @@ export async function run(file: string, options: { out?: string; library?: strin
     file,
     errors: problems.filter((p) => p.severity === "error").length,
     warnings: problems.filter((p) => p.severity === "warning").length,
+    hints: problems.filter((p) => p.severity === "hint").length,
     problems,
   };
   if (options.out !== undefined) {
@@ -103,7 +106,8 @@ export async function run(file: string, options: { out?: string; library?: strin
 export function formatText(r: CheckResult): string {
   const lines = r.problems.map((p) => `${r.file}:${p.line}:${p.column}: ${p.severity} ${p.code}: ${p.message}`);
   const count = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
-  lines.push(`${count(r.errors, "error")}, ${count(r.warnings, "warning")}${r.output ? `. Wrote ${r.output}` : ""}`);
+  const hints = r.hints > 0 ? `, ${count(r.hints, "hint")}` : "";
+  lines.push(`${count(r.errors, "error")}, ${count(r.warnings, "warning")}${hints}${r.output ? `. Wrote ${r.output}` : ""}`);
   return lines.join("\n");
 }
 
