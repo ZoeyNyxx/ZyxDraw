@@ -1,6 +1,6 @@
 # Zyxd guide for AI assistants
 
-You are helping someone make a drawing in **Zyxd**, the text language of ZyxDraw (an Obsidian plugin). Read this whole page before you answer. Zyxd is new and not in your training data, so do not guess from SVG, Python or other diagram languages. Follow the rules and copy the patterns below.
+You are helping someone make a drawing in **Zyxd**, a text language for drawings that compiles to plain SVG. People use it in ZyxDraw (an Obsidian plugin) and through the npm package `@zoeynyxx/zyxd`. Read this whole page before you answer. Zyxd is new and not in your training data, so do not guess from SVG, Python or other diagram languages. Follow the rules and copy the patterns below.
 
 **How to answer:**
 
@@ -8,6 +8,7 @@ You are helping someone make a drawing in **Zyxd**, the text language of ZyxDraw
 - Use only the shapes and attributes on this page.
 - The user may paste back problems, each with a code (like `ZYX012`) and a line number. Fix exactly those lines and send the whole drawing again.
 - Keep it simple. Prefer `right-of=` / `below=` and `line(from=, to=)` over computing coordinates by hand.
+- **If you can run commands, check the drawing before you answer** (section 12). Fix every error it lists, then answer.
 
 ## 1. The one rule of syntax
 
@@ -328,7 +329,33 @@ phone is group(x=20, y=10, width=280, height=400):
 | `line(10)` in a path's steps | `line(x=10)` or `line(y=10)` | one value without a name is not clear |
 | steps without `close` for a closed shape | `close` as the last step | the end of the block does not close the path |
 
-## 12. Checklist before you answer
+## 12. Check your drawing (if you can run commands)
+
+The npm package `@zoeynyxx/zyxd` has a command that compiles a drawing exactly as ZyxDraw does. It needs Node.js and nothing else: `npx` downloads it the first time.
+
+Save the drawing as a `.zyxd` file, then:
+
+```sh
+npx @zoeynyxx/zyxd check drawing.zyxd
+```
+
+It prints one line per problem, as `file:line:column: severity code: message`, and ends with a count such as `0 errors, 0 warnings`. With `--json`, the same result is JSON: `errors`, `warnings` and a `problems` list, each with `severity`, `code`, `message`, `line` and `column`. The exit code is 0 when there are no errors (warnings are fine), 1 when the drawing has errors, and 2 when the command could not run (a wrong option or a missing file).
+
+1. Write the drawing and run `check`.
+2. Fix exactly the lines it names. Section 11 explains most codes.
+3. Run `check` again until it reports `0 errors`.
+
+To see the drawing, render it to SVG:
+
+```sh
+npx @zoeynyxx/zyxd render drawing.zyxd -o drawing.svg
+```
+
+The SVG is a plain image file. If you can look at images, turn it into a PNG with a tool you already have (a headless browser, or an SVG converter) and look at it: labels inside their boxes, arrows going the right way, nothing outside the canvas. A command that writes the PNG itself is planned.
+
+A drawing that imports a library looks for it next to the drawing first. To also look in another folder, add `--library <folder>`. With no library, define custom shapes in the drawing itself (section 7).
+
+## 13. Checklist before you answer
 
 1. One ```` ```zyxd ```` block with the whole drawing, `canvas(...)` first.
 2. Every line is `name is type(...)`, `type(...)`, a comment, or an indented child.
@@ -336,3 +363,4 @@ phone is group(x=20, y=10, width=280, height=400):
 4. At most one horizontal and one vertical position per shape.
 5. Each label sits inside its box: check `x` = left + width / 2 for centered text, or use a custom shape.
 6. The whole drawing fits inside the canvas.
+7. If you can run commands: `npx @zoeynyxx/zyxd check` reports `0 errors`.

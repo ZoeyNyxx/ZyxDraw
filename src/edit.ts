@@ -1,4 +1,4 @@
-// @zoeynyxx/zyxdraw/edit: the text edits behind a drawing editor. Each one returns small text edits,
+// @zoeynyxx/zyxd/edit: the text edits behind a drawing editor. Each one returns small text edits,
 // so comments and formatting stay. Unstable: names and shapes here can change in any 0.x release.
 // Pure TypeScript: no DOM, no file access.
 import { compile, type CompileOptions } from "./compile.js";

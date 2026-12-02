@@ -2,8 +2,7 @@
 # A stress test, not a pretty drawing. It was written by a script, and the speed tests
 # (tests/core/speed.test.ts) time it: about 0.16 s to compile on 2026-12-01.
 # Keep it as it is, so later times can be compared with that one.
-#canvas(width=1640, height=13900)
-canvas(infinite)
+canvas(width=1640, height=13900)
 
 box is style(fill=#e8f0fe, stroke=#1a73e8, stroke-width=1.5)
 wire is style(stroke=#5f6368, stroke-width=1)

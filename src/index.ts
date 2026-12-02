@@ -1,4 +1,4 @@
-// @zoeynyxx/zyxdraw: the main entry. Compile Zyxd text to SVG, read its problems, export.
+// @zoeynyxx/zyxd: the main entry. Compile Zyxd text to SVG, read its problems, export.
 // Pure TypeScript: no DOM, no file access. Runs in Node and browsers.
 export { compile, compileWithImports, type CompileOptions, type CompileResult } from "./compile.js";
 export { Code, Diagnostics, type Diagnostic, type Severity } from "./diagnostics.js";

@@ -98,7 +98,19 @@ describe("speed", () => {
   it("takes about 4 times longer for a drawing 4 times bigger, not 16 times", () => {
     const small = systemDesign(250);
     const big = systemDesign(1000);
-    const ratio = medianMs(() => compile(big, { metadata: true })) / medianMs(() => compile(small, { metadata: true }));
+    // Timed in turns, small then big, so both see the same load from other test files running at
+    // the same time; the median of the pairs' ratios ignores a pair hit by a pause.
+    const time = (source: string) => {
+      const start = performance.now();
+      compile(source, { metadata: true });
+      return performance.now() - start;
+    };
+    time(small);
+    time(big);
+    const ratios: number[] = [];
+    for (let i = 0; i < 7; i++) ratios.push(time(big) / time(small));
+    ratios.sort((a, b) => a - b);
+    const ratio = ratios[3];
     // Straight-line growth gives about 4. Growth with the square of the size would give 16.
     expect(ratio).toBeLessThan(8);
   }, 60_000);
