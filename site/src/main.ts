@@ -83,12 +83,28 @@ async function renderDrawing(source: string): Promise<void> {
   if (activeLayer && !findShape(result.scene, activeLayer)?.layer) activeLayer = null;
   attributes?.refresh();
   layersView?.refresh();
-  renderDiagnostics(problemsEl, source, result.diagnostics, (offset) => {
-    const at = Math.min(offset, editor.state.doc.length);
-    editor.dispatch({ selection: { anchor: at }, effects: EditorView.scrollIntoView(at, { y: "center" }) });
-    editor.focus();
-  });
+  renderDiagnostics(
+    problemsEl,
+    source,
+    result.diagnostics,
+    (offset) => {
+      const at = Math.min(offset, editor.state.doc.length);
+      editor.dispatch({ selection: { anchor: at }, effects: EditorView.scrollIntoView(at, { y: "center" }) });
+      editor.focus();
+    },
+    // The same text as `zyxd check`, to paste to an AI (ZoeyNyxx/zyxd#11).
+    { file: "drawing.zyxd", onCopy: (text, count) => void copyProblems(text, count) },
+  );
   noticeEl.hidden = !/^[ \t]*import\b/m.test(source);
+}
+
+async function copyProblems(text: string, count: number): Promise<void> {
+  try {
+    await navigator.clipboard.writeText(text);
+    toast(`${count} ${count === 1 ? "problem" : "problems"} copied`);
+  } catch {
+    toast("Could not copy the problems");
+  }
 }
 
 /** The text and its result, or null while a newer text is being compiled. */

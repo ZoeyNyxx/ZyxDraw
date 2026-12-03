@@ -79,7 +79,8 @@ This entry point is unstable: names and arguments can change in any 0.x release.
 The parts of a Zyxd editor for browsers, shared by the Obsidian plugin and the [online demo](https://zoeynyxx.github.io/zyxd/):
 
 - `zyxLanguageSupport()`: syntax colors, suggestions and the `#` comment marker for a [CodeMirror 6](https://codemirror.net/) text editor. Tokens get classes like `zyxdraw-tok-keyword`; your CSS colors them.
-- `mountSvg`, `renderDiagnostics`: show a drawing and its list of problems in an element.
+- `mountSvg`, `renderDiagnostics`: show a drawing and its list of problems in an element. Give `renderDiagnostics` a `copy` option (`{ file, onCopy }`) to add a **Copy problems** button: `onCopy` gets the problems as text, the same as `zyxd check` prints them, for you to put on the clipboard.
+- `formatProblems(file, problemsOf(source, diagnostics))`: that text without the button, for example for a command. Also in the main entry.
 - `createCanvasMeasurer()`: measures text with the browser's fonts, for `compile`'s `measurer` option.
 - `svgToPng`: a PNG of a drawing.
 - `DrawingEditor`: the drawing area, with its toolbar and tools. Every change it makes is a text edit, passed to your `DrawingHost`. What looks different in each program (notices, right-click menus, icons) comes from an `EditorUi` you pass in. Its styles are in `@zoeynyxx/zyxd/editor/drawing.css`, written with Obsidian's CSS variable names (`--interactive-accent`, `--background-primary`, ...): outside Obsidian, define those with your colors. The demo's `site/style.css` shows how.
@@ -111,7 +112,7 @@ In a project that has the package installed, or after `npm install -g @zoeynyxx/
 zyxd check drawing.zyxd
 ```
 
-- `check` prints each problem as `file:line:column: severity code: message`.
+- `check` prints each problem as `file:line:column: severity code: message`. **Copy problems** in ZyxDraw and the online demo copies the same text.
 - `render` writes the SVG and prints the problems.
 - `preview` writes the drawing as a PNG (`-o drawing.png`, `--scale 2` by default, `--background` to change or `none` to drop the canvas color) and prints the problems, so an AI that can see images can check how it looks. It needs the image library [`@resvg/resvg-js`](https://www.npmjs.com/package/@resvg/resvg-js), an optional dependency of about 4 MB: run `npm install @resvg/resvg-js` once. Without it, `preview` says so and the other commands work as usual. Text uses the computer's own fonts.
 - `inspect` prints the drawing's structure as JSON: every shape with its name, type, the line it is written on and its box in the drawing's own numbers (after anchors, groups and rotation), which group and layer it is in and whether it is hidden; the words of texts and labels; the text values given to custom shapes; connectors with what they join and their two ends; and the problems. The parts of a custom shape are not listed, only its use. The JSON's shape is **unstable** while `format` is `zyxd-inspect/0`. In code: `inspect(source, compile(source))`.

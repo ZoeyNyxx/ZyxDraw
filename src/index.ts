@@ -3,7 +3,7 @@
 export { compile, compileWithImports, type CompileOptions, type CompileResult } from "./compile.js";
 export { Code, Diagnostics, type Diagnostic, type DidYouMean, type Severity, type Suggestion } from "./diagnostics.js";
 export { closest } from "./suggest.js";
-export { INSPECT_FORMAT, inspect, problemsOf, type InspectBox, type InspectConnector, type InspectResult, type InspectShape, type Problem } from "./inspect.js";
+export { INSPECT_FORMAT, formatProblems, inspect, problemsOf,type InspectBox, type InspectConnector, type InspectResult, type InspectShape, type Problem } from "./inspect.js";
 
 // The pipeline's stages, for hosts that need one of them alone.
 export { parse } from "./syntax/parser.js";

@@ -14,6 +14,7 @@
 export { scanHighlights, zyxdCodeBlocks, zyxHighlighting, zyxCodeBlockHighlighting, type HighlightRange, type TokenClass } from "./highlight.js";
 export { zyxLanguageSupport } from "./language.js";
 export { createCanvasMeasurer, mountSvg, renderDiagnostics, svgToPng, uniqueIds } from "./dom.js";
+export { formatProblems, problemsOf, type Problem } from "../inspect.js";
 export { DrawingEditor, type DrawingHost } from "./drawing.js";
 export { TOOLS, TOOL_HELP, DOCS_URL, PATHS_DOCS_URL, docsUrl, forPlatform, type Tool, type ToolHelp, type HelpStep } from "./tool-help.js";
 export { colorToHex, hasSyntaxErrors } from "./colors.js";

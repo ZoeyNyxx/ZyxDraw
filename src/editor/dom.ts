@@ -4,6 +4,7 @@
  * also works in a second window (a pop-out window in the plugin).
  */
 import type { Diagnostic } from "../diagnostics.js";
+import { formatProblems, problemsOf } from "../inspect.js";
 import type { FontSpec, TextMeasurer } from "../layout/layout.js";
 
 /** Replaces the content of `container` with the given SVG string, without using innerHTML. */
@@ -56,12 +57,18 @@ export function uniqueIds(root: Element): void {
  * Classes: `zyxdraw-problem is-error` (or `is-warning`), `zyxdraw-problem-line`,
  * `zyxdraw-problem-code`, and `is-clickable` when `onClick` is given; it gets the problem's
  * offset in the text.
+ *
+ * With `copy`, a "Copy problems" button (`zyxdraw-problems-copy`) comes first (ZoeyNyxx/zyxd#11).
+ * A click passes `onCopy` the problems as `zyxd check` prints them (`formatProblems`, with
+ * `copy.file` as the file name) and how many there are. The host writes the clipboard and says
+ * so, its own way.
  */
 export function renderDiagnostics(
   container: HTMLElement,
   source: string,
   diagnostics: readonly Diagnostic[],
   onClick?: (offset: number) => void,
+  copy?: { file: string; onCopy: (text: string, count: number) => void },
 ): void {
   const doc = container.ownerDocument;
   container.replaceChildren();
@@ -72,6 +79,15 @@ export function renderDiagnostics(
     s.textContent = text;
     return s;
   };
+  if (copy) {
+    const button = doc.createElement("button");
+    button.type = "button";
+    button.className = "zyxdraw-problems-copy";
+    button.textContent = "Copy problems";
+    button.title = "Copy the problems as text, for example to paste to an AI";
+    button.addEventListener("click", () => copy.onCopy(formatProblems(copy.file, problemsOf(source, diagnostics)), diagnostics.length));
+    container.appendChild(button);
+  }
   const list = doc.createElement("ul");
   for (const d of diagnostics) {
     const line = source.slice(0, d.range.start).split("\n").length;

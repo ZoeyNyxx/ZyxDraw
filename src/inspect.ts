@@ -110,6 +110,21 @@ export function problemsOf(source: string, diagnostics: readonly Diagnostic[]): 
   });
 }
 
+/**
+ * The problems as text (ZoeyNyxx/zyxd#11): one line per problem in the usual `file:line:column`
+ * form, `file:3:8: error ZYX112: message`, then a count line such as `1 error, 0 warnings, 2 hints`
+ * (hints only when there are some). `zyxd check` prints it, and an editor's "Copy problems" copies
+ * it, so a person can paste the same text to an AI. `file` is the name to show, as given.
+ */
+export function formatProblems(file: string, problems: readonly Problem[]): string {
+  const lines = problems.map((p) => `${file}:${p.line}:${p.column}: ${p.severity} ${p.code}: ${p.message}`);
+  const count = (severity: Problem["severity"]) => problems.filter((p) => p.severity === severity).length;
+  const words = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
+  const hints = count("hint");
+  lines.push(`${words(count("error"), "error")}, ${words(count("warning"), "warning")}${hints > 0 ? `, ${words(hints, "hint")}` : ""}`);
+  return lines.join("\n");
+}
+
 /** Rounds to 2 decimals, so the JSON stays short and the same for the same drawing. */
 const r2 = (n: number) => Math.round(n * 100) / 100 || 0;
 

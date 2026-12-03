@@ -6,7 +6,7 @@ You are helping someone make a drawing in **Zyxd**, a text language for drawings
 
 - Reply with the complete drawing in one ```` ```zyxd ```` code block, ready to paste into a `.zyxd` file.
 - Use only the shapes and attributes on this page.
-- The user may paste back problems, each with a code (like `ZYX012`) and a line number. Fix exactly those lines and send the whole drawing again.
+- The user may paste back problems, each with a code (like `ZYX012`) and a line number. They often come from **Copy problems** in ZyxDraw, one per line as `file:line:column: severity code: message`, the same as the `check` command (section 12). Fix exactly those lines and send the whole drawing again.
 - Keep it simple. Prefer `right-of=` / `below=` and `line(from=, to=)` over computing coordinates by hand.
 - **If you can run commands, check the drawing before you answer** (section 12). Fix every error it lists, then answer.
 
@@ -352,7 +352,7 @@ Save the drawing as a `.zyxd` file, then:
 npx @zoeynyxx/zyxd check drawing.zyxd
 ```
 
-It prints one line per problem, as `file:line:column: severity code: message`, and ends with a count such as `0 errors, 0 warnings`. With `--json`, the same result is JSON: `errors`, `warnings` and a `problems` list, each with `severity`, `code`, `message`, `line` and `column`. The exit code is 0 when there are no errors (warnings are fine), 1 when the drawing has errors, and 2 when the command could not run (a wrong option or a missing file).
+It prints one line per problem, as `file:line:column: severity code: message`, and ends with a count such as `0 errors, 0 warnings`. This is the same text a person gets from **Copy problems** in ZyxDraw and in the online demo, so pasted problems read the same way. With `--json`, the same result is JSON: `errors`, `warnings` and a `problems` list, each with `severity`, `code`, `message`, `line` and `column`. The exit code is 0 when there are no errors (warnings are fine), 1 when the drawing has errors, and 2 when the command could not run (a wrong option or a missing file).
 
 When a name is misspelled, the message ends with a likely fix: `Unknown shape \`apii\`. Did you mean \`api\`?`. In the JSON, such a problem also has a `suggestion`: the `text` to write and where the misspelled name is (`line`, `column`, `endLine`, `endColumn`). Check that it is the name you meant before you use it.
 

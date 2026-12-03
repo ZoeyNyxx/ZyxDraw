@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { main, type CheckResult } from "../../src/cli.js";
+import { compile, formatProblems, problemsOf } from "../../src/index.js";
 
 const dir = mkdtempSync(join(tmpdir(), "zyxd-cli-"));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
@@ -72,6 +73,25 @@ describe("zyxd check", () => {
     expect(r.out).toContain("0 errors, 0 warnings, 1 hint");
     const json = JSON.parse((await run("check", f, "--json")).out) as CheckResult;
     expect(json).toMatchObject({ errors: 0, warnings: 0, hints: 1 });
+  });
+
+  it("prints the same text as an editor's Copy problems (formatProblems, ZoeyNyxx/zyxd#11)", async () => {
+    // An error, a warning (canvas not first) and a hint (a shape outside the canvas).
+    const src = "lost is rect(x=500, y=10, width=20, height=20)\ncanvas(width=200, height=100)\nline(from=lost, to=nobody)\n";
+    const f = file("all.zyxd", src);
+    const r = await run("check", f);
+    const text = formatProblems(f, problemsOf(src, compile(src).diagnostics));
+    expect(r.out).toBe(text + "\n");
+    expect(text).toMatch(/: error ZYX\d+: /);
+    expect(text).toMatch(/: warning ZYX\d+: /);
+    expect(text).toMatch(/: hint ZYX302: /);
+    expect(text.split("\n").at(-1)).toBe("1 error, 1 warning, 1 hint");
+  });
+
+  it("formatProblems: one line per problem, then the count", () => {
+    const problem = { severity: "error" as const, code: "ZYX112", message: "Bad canvas", line: 1, column: 8, endLine: 1, endColumn: 12 };
+    expect(formatProblems("a.zyxd", [problem])).toBe("a.zyxd:1:8: error ZYX112: Bad canvas\n1 error, 0 warnings");
+    expect(formatProblems("a.zyxd", [])).toBe("0 errors, 0 warnings");
   });
 
   it("gives a misspelled name's likely fix in JSON (ZoeyNyxx/zyxd#7)", async () => {

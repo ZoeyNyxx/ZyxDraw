@@ -3,7 +3,7 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { compileWithImports, type CompileResult } from "./compile.js";
-import { inspect, problemsOf, type Problem } from "./inspect.js";
+import { formatProblems, inspect, problemsOf, type Problem } from "./inspect.js";
 
 export type { Problem } from "./inspect.js";
 
@@ -158,13 +158,12 @@ export async function run(
   return out;
 }
 
-/** The problems as text, one per line, in the usual `file:line:column` form editors can follow. */
+/**
+ * The problems as text, one per line, in the usual `file:line:column` form editors can follow.
+ * The same text as an editor's "Copy problems" (`formatProblems`, ZoeyNyxx/zyxd#11).
+ */
 export function formatText(r: CheckResult): string {
-  const lines = r.problems.map((p) => `${r.file}:${p.line}:${p.column}: ${p.severity} ${p.code}: ${p.message}`);
-  const count = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
-  const hints = r.hints > 0 ? `, ${count(r.hints, "hint")}` : "";
-  lines.push(`${count(r.errors, "error")}, ${count(r.warnings, "warning")}${hints}${r.output ? `. Wrote ${r.output}` : ""}`);
-  return lines.join("\n");
+  return formatProblems(r.file, r.problems) + (r.output ? `. Wrote ${r.output}` : "");
 }
 
 function version(): string {
