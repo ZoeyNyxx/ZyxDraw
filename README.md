@@ -96,7 +96,27 @@ import { zyxLanguageSupport } from "@zoeynyxx/zyxd/editor";
 new EditorView({ parent: document.body, doc: text, extensions: [zyxLanguageSupport()] });
 ```
 
-Also here: `AttributesForm` (every attribute of the selected shape), `LayersView` (the shapes as a tree: select, hide, reorder, layers) and `HelpView` (help for the tool in use), with their styles in `@zoeynyxx/zyxd/editor/panels.css`. Where they sit on the page is up to you. This entry point is unstable too.
+Also here: `AttributesForm` (every attribute of the selected shape), `LayersView` (the shapes as a tree: select, hide, reorder, layers), `HelpView` (help for the tool in use) and `ShapesView` (the shapes to add, below), with their styles in `@zoeynyxx/zyxd/editor/panels.css`. Where they sit on the page is up to you. This entry point is unstable too.
+
+### The Shapes list
+
+`ShapesView` lists the shapes someone can add: the basic shapes first, then your libraries as closed folders that follow their names (`cloud.aws` is *cloud* > *aws*). An open library shows a small drawing of each exported shape: its first line in `preview()`, or its default values. Hovering shows the doc comment's `@name` and `@hint`, and `@section` groups the shapes. A library with errors gets a mark and still shows the shapes that work.
+
+It never reads files or the network: you give it the libraries, already read, with `setLibraries([{ name, text }])`. Each library is compiled the first time it is opened, and again only after you give it a different text.
+
+```ts
+import { ShapesView } from "@zoeynyxx/zyxd/editor";
+
+const shapes = new ShapesView(panel, {
+  pick: (shape) => addShape(shape),                        // { library: "shapes.speech", shape: "say" }; library null for rect, circle, ...
+  openChanged: (open) => localStorage.setItem("open", JSON.stringify(open)),
+}, ui, { open: JSON.parse(localStorage.getItem("open") ?? "null") ?? undefined, measurer });
+shapes.setLibraries(libraries);
+shapes.actions.append(refreshButton);                      // room at the top for your own buttons
+shapes.setShown(true);
+```
+
+Clicking a shape calls `pick`. A shape can also be dragged onto the drawing: give your `DrawingHost` a `dropShape(shape, at)` and the drawing area calls it with the spot in drawing units. Writing the text (an `import` line and the shape) is up to you. Other drop targets can read the drag data: type `SHAPE_DRAG_TYPE`, read with `readShapeDragData`. Without the DOM, `ShapeLibraries`, `listShapes` and `shapesTree` give the same list as data.
 
 ## The `zyxd` command
 

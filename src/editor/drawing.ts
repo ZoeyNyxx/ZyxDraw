@@ -72,6 +72,7 @@ import { el } from "./el.js";
 import type { EditorUi, Guide, MenuEntry } from "./ui.js";
 import { uniqueIds } from "./dom.js";
 import { TOOL_HELP, forPlatform, type Tool } from "./tool-help.js";
+import { SHAPE_DRAG_TYPE, readShapeDragData, type ShapeRef } from "./shapes.js";
 
 export interface DrawingHost {
   /** The text and its compile result, or null while the text is newer than the result. */
@@ -95,6 +96,11 @@ export interface DrawingHost {
   activeLayer(): string | null;
   /** The tool changed (issue #42: the Help tab follows it). */
   toolChanged(tool: Tool): void;
+  /**
+   * A shape from the Shapes list (ZoeyNyxx/zyxd#17) was dropped on the drawing, at `at` in drawing
+   * units. Without it, the drawing area doesn't take drops.
+   */
+  dropShape?(shape: ShapeRef, at: { x: number; y: number }): void;
 }
 
 type Handle = "nw" | "n" | "ne" | "e" | "se" | "s" | "sw" | "w";
@@ -263,6 +269,19 @@ export class DrawingEditor {
     });
     this.stage.addEventListener("blur", () => this.setSpaceHeld(false));
     this.stage.addEventListener("wheel", (e) => this.onWheel(e), { passive: false });
+    // A shape dragged from the Shapes list (ZoeyNyxx/zyxd#17): the host writes it where it was dropped.
+    this.stage.addEventListener("dragover", (e) => {
+      if (!this.host.dropShape || !e.dataTransfer?.types.includes(SHAPE_DRAG_TYPE)) return;
+      e.preventDefault();
+      e.dataTransfer.dropEffect = "copy";
+    });
+    this.stage.addEventListener("drop", (e) => {
+      const ref = this.host.dropShape ? readShapeDragData(e.dataTransfer?.getData(SHAPE_DRAG_TYPE) ?? "") : null;
+      const at = ref ? this.toSvg(e) : null;
+      if (!ref || !at) return;
+      e.preventDefault();
+      this.host.dropShape!(ref, { x: Math.round(at.x), y: Math.round(at.y) });
+    });
     // Pane resized (drag handles, window): handles keep their on-screen size.
     new ResizeObserver(() => {
       if (this.needsFit && this.stage.clientWidth > 0) this.setZoom(null);

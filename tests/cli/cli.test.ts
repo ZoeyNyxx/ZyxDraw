@@ -112,7 +112,8 @@ function pngSize(path: string): { width: number; height: number } {
 
 const hasResvg = await import("@resvg/resvg-js").then(() => true, () => false);
 
-describe("zyxd preview (ZoeyNyxx/zyxd#10)", () => {
+// Each test runs the command, which loads the image library: over 5 s while other test files run.
+describe("zyxd preview (ZoeyNyxx/zyxd#10)", { timeout: 30_000 }, () => {
   it.skipIf(!hasResvg)("writes a PNG at twice the size, or at --scale", async () => {
     const f = file("good.zyxd", GOOD);
     const out = join(dir, "good.png");
@@ -122,8 +123,7 @@ describe("zyxd preview (ZoeyNyxx/zyxd#10)", () => {
     expect(pngSize(out)).toEqual({ width: 400, height: 200 }); // canvas 200 × 100
     expect((await run("preview", f, "-o", out, "--scale", "1", "--background", "none")).code).toBe(0);
     expect(pngSize(out)).toEqual({ width: 200, height: 100 });
-    // Two runs of the command, each loading the image library: over 5 s while other test files run.
-  }, 30_000);
+  });
 
   it.skipIf(!hasResvg)("still writes the PNG of a drawing with errors, with exit code 1", async () => {
     const out = join(dir, "bad.png");

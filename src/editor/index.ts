@@ -23,3 +23,8 @@ export { AttributesForm, type AttributesHost } from "./attributes.js";
 export { LayersView, type LayersHost } from "./layer-panel.js";
 export { HelpView } from "./help-panel.js";
 export type { PanelView } from "./panels.js";
+export { ShapesView, type ShapesHost, type ShapesViewOptions } from "./shapes-panel.js";
+export {
+  BASIC_SHAPES, SHAPE_DRAG_TYPE, ShapeLibraries, listShapes, readShapeDragData, shapeDragData, shapesTree,
+  type LibraryShapes, type ListedShape, type ShapeRef, type ShapesFolder, type ShapesLibrary,
+} from "./shapes.js";
