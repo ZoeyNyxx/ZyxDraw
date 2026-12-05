@@ -76,6 +76,8 @@ export interface InspectConnector {
 
 export interface InspectResult {
   format: typeof INSPECT_FORMAT;
+  /** The frontmatter's values (ZoeyNyxx/zyxd#12), such as `title` or `version`, or null when the file has none. */
+  frontmatter: Record<string, string | string[]> | null;
   frame: { x: number; y: number; width: number; height: number; infinite: boolean };
   /** Every shape, in drawing order (back to front), groups before what they hold. */
   shapes: InspectShape[];
@@ -187,6 +189,7 @@ export function inspect(source: string, result: CompileResult): InspectResult {
   const f = scene.frame;
   return {
     format: INSPECT_FORMAT,
+    frontmatter: result.frontmatter ?? null,
     frame: { x: r2(f.x ?? 0), y: r2(f.y ?? 0), width: r2(f.width), height: r2(f.height), infinite: f.infinite ?? false },
     shapes,
     connectors,

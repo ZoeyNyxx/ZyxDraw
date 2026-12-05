@@ -1,3 +1,5 @@
+import type { Frontmatter } from "./frontmatter.js";
+
 /** Character offsets into the source text, `end` exclusive. */
 export interface SourceRange {
   start: number;
@@ -77,4 +79,6 @@ export interface Statement {
 
 export interface SyntaxTree {
   statements: Statement[];
+  /** The frontmatter at the top of the file, if any (ZoeyNyxx/zyxd#12). */
+  frontmatter?: Frontmatter;
 }

@@ -5,6 +5,10 @@ export { Code, Diagnostics, type Diagnostic, type DidYouMean, type Severity, typ
 export { closest } from "./suggest.js";
 export { INSPECT_FORMAT, formatProblems, inspect, problemsOf,type InspectBox, type InspectConnector, type InspectResult, type InspectShape, type Problem } from "./inspect.js";
 
+// This package's version, and a file's frontmatter (ZoeyNyxx/zyxd#12).
+export { VERSION } from "./version.js";
+export { FRONTMATTER_KEYS, compareVersions, frontmatterEnd, readFrontmatter, type Frontmatter, type FrontmatterEntry, type FrontmatterValue } from "./syntax/frontmatter.js";
+
 // The pipeline's stages, for hosts that need one of them alone.
 export { parse } from "./syntax/parser.js";
 export { resolve } from "./resolve/resolve.js";

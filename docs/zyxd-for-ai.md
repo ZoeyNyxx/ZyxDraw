@@ -242,6 +242,25 @@ idea is think(label="What if...", x=260, y=20)
 - In a library, `export a, b` lists what drawings can import.
 - Only use a library the user says they have. Otherwise define custom shapes in the drawing itself (section 7).
 
+### Frontmatter (optional)
+
+A drawing or library may start with frontmatter, as in Markdown: a block between two lines of `---`, at the very top. It changes nothing in the drawing.
+
+```zyxd
+---
+title: Login flow
+description: What happens when someone signs in.
+zyxd: 0.6
+---
+canvas(width=300, height=120, background=white)
+
+login is rect(x=20, y=40, width=120, height=40, radius=6, fill=lightblue)
+```
+
+- Known keys: `title` and `description` (drawings: they become the SVG's `<title>` and `<desc>`), `name`, `version` (`1.2.0`), `author`, `license` (spelled with an s), `tags` (`[a, b]`), and `zyxd`: the oldest Zyxd version the file needs.
+- Write `key: value`, one per line. Lists are `[a, b]` or `- item` lines under the key. Nothing nested.
+- Leave it out unless the user asks for it or you are writing a library to share.
+
 ## 10. More patterns
 
 **Mind map:**
@@ -383,14 +402,14 @@ To know where everything is, for example after a person has dragged shapes aroun
 npx @zoeynyxx/zyxd inspect drawing.zyxd
 ```
 
-It prints JSON: each shape's `name`, `path`, `type`, `line` and `box` (`x`, `y`, `width`, `height` in the drawing's own numbers, after anchors, groups and rotation), its `parent` and `layer`, and whether it is `hidden`; the `text` of texts and line labels; for a custom shape's use, `uses` and the text values it was given (`args`); `connectors`, with `from`, `to` and their `start` and `end`; and the `problems`. Read it before you change a drawing someone else has edited: the text says `right-of=web 60`, the JSON says where that is. Its shape is unstable while `format` is `zyxd-inspect/0`.
+It prints JSON: each shape's `name`, `path`, `type`, `line` and `box` (`x`, `y`, `width`, `height` in the drawing's own numbers, after anchors, groups and rotation), its `parent` and `layer`, and whether it is `hidden`; the `text` of texts and line labels; for a custom shape's use, `uses` and the text values it was given (`args`); `connectors`, with `from`, `to` and their `start` and `end`; the `frontmatter` (or `null`); and the `problems`. Read it before you change a drawing someone else has edited: the text says `right-of=web 60`, the JSON says where that is. Its shape is unstable while `format` is `zyxd-inspect/0`.
 
 A drawing that imports a library looks for it next to the drawing first. To also look in another folder, add `--library <folder>`. With no library, define custom shapes in the drawing itself (section 7).
 
 ## 13. Checklist before you answer
 
-1. One ```` ```zyxd ```` block with the whole drawing, `canvas(...)` first.
-2. Every line is `name is type(...)`, `type(...)`, a comment, or an indented child.
+1. One ```` ```zyxd ```` block with the whole drawing, `canvas(...)` first (after the frontmatter, if any).
+2. Every line is `name is type(...)`, `type(...)`, a comment, or an indented child (the frontmatter at the top aside).
 3. Every name used in `from=`, `to=`, `right-of=`, `style=`, `fill=` ... is defined in the drawing.
 4. At most one horizontal and one vertical position per shape.
 5. Each label sits inside its box: check `x` = left + width / 2 for centered text, or use a custom shape.

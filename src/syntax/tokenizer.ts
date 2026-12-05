@@ -37,8 +37,10 @@ const PUNCT = "()=,:+-*/";
 /**
  * Splits source into tokens. Comments (`# ...`) are dropped. A `#` directly after `=`, `(` or `,`
  * followed by hex digits is a color (`fill=#4a90d9`), otherwise it starts a comment.
+ *
+ * `skipTo`: the lines before this offset (the frontmatter) give no tokens, but still count as lines.
  */
-export function tokenize(source: string, diags: Diagnostics): TokenizeResult {
+export function tokenize(source: string, diags: Diagnostics, skipTo = 0): TokenizeResult {
   const tokens: Token[] = [];
   const lines: LineInfo[] = [];
 
@@ -50,6 +52,14 @@ export function tokenize(source: string, diags: Diagnostics): TokenizeResult {
     if (lineEnd === -1) lineEnd = source.length;
     let contentEnd = lineEnd;
     if (contentEnd > lineStart && source[contentEnd - 1] === "\r") contentEnd--;
+
+    if (lineStart < skipTo) {
+      lines.push({ start: lineStart, indent: 0, usesTab: false, usesSpace: false });
+      if (lineEnd >= source.length) break;
+      lineStart = lineEnd + 1;
+      lineIndex++;
+      continue;
+    }
 
     let pos = lineStart;
     let usesTab = false;

@@ -8,6 +8,7 @@ import { render } from "./render/render.js";
 import { loadLibraries, type ReadFile } from "./resolve/library.js";
 import { resolve } from "./resolve/resolve.js";
 import type { SyntaxTree } from "./syntax/ast.js";
+import type { FrontmatterValue } from "./syntax/frontmatter.js";
 import { parse } from "./syntax/parser.js";
 
 export interface CompileOptions {
@@ -33,6 +34,8 @@ export interface CompileResult {
   svg: string;
   /** Sorted by position in the source. */
   diagnostics: Diagnostic[];
+  /** The frontmatter's values (ZoeyNyxx/zyxd#12), such as `name` and `version`; undefined without frontmatter. Ranges are in `tree.frontmatter`. */
+  frontmatter?: Record<string, FrontmatterValue>;
 }
 
 /**
@@ -59,10 +62,20 @@ export function compile(source: string, options: CompileOptions = {}): CompileRe
   fitInfiniteFrame(scene);
   // A library's gallery is laid out by ZyxDraw, not the author: no hints there.
   if (!model.gallery) layoutHints(scene, diags);
-  const svg = render(scene, { metadata: options.metadata });
+  const values = tree.frontmatter?.values;
+  // A drawing's `title` and `description` describe the exported SVG; a library's gallery is not exported.
+  const about = values && !model.gallery ? { title: text(values.title), description: text(values.description) } : {};
+  const svg = render(scene, { metadata: options.metadata, ...about });
   diags.placeSuggestions(source);
   const diagnostics = [...diags.list].sort((a, b) => a.range.start - b.range.start);
-  return { tree, scene, svg, diagnostics };
+  const result: CompileResult = { tree, scene, svg, diagnostics };
+  if (values) result.frontmatter = values;
+  return result;
+}
+
+/** A frontmatter value as one text, or undefined (a list is not a title). */
+function text(value: FrontmatterValue | undefined): string | undefined {
+  return typeof value === "string" && value !== "" ? value : undefined;
 }
 
 /** Loads imported libraries through `read`, then compiles. */

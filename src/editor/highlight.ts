@@ -8,7 +8,7 @@
  */
 import { RangeSetBuilder, type Extension } from "@codemirror/state";
 import { Decoration, ViewPlugin, type DecorationSet, type EditorView, type ViewUpdate } from "@codemirror/view";
-import { SHAPES, STEP_NAMES } from "../index.js";
+import { SHAPES, STEP_NAMES, frontmatterEnd } from "../index.js";
 
 export type TokenClass = "keyword" | "type" | "def" | "property" | "string" | "number" | "atom" | "comment" | "operator" | "variable";
 
@@ -30,9 +30,54 @@ const COLOR = /#[0-9a-fA-F]{3,8}(?![\w])/y;
 const IDENT = /[A-Za-z_][\w.-]*/y;
 const ATTR_FOLLOWS = /\s*=/y;
 
+/**
+ * Colors of the frontmatter (ZoeyNyxx/zyxd#12), which ends at `end`: the `---` lines and comments
+ * as comments, keys as properties, values as strings.
+ */
+function frontmatterHighlights(text: string, end: number, out: HighlightRange[]): void {
+  let pos = text.charCodeAt(0) === 0xfeff ? 1 : 0;
+  while (pos < end) {
+    let nl = text.indexOf("\n", pos);
+    if (nl === -1 || nl > end) nl = end;
+    const line = text.slice(pos, nl).replace(/\r$/, "");
+    const key = /^([A-Za-z_][\w-]*)([ \t]*:)/.exec(line);
+    const item = /^([ \t]*)-(?=[ \t]|$)/.exec(line);
+    let rest = 0;
+    if (/^---[ \t]*$/.test(line) || /^[ \t]*#/.test(line)) {
+      out.push({ from: pos, to: pos + line.length, cls: "comment" });
+      rest = line.length;
+    } else if (key) {
+      out.push({ from: pos, to: pos + key[1].length, cls: "property" });
+      out.push({ from: pos + key[1].length + key[2].length - 1, to: pos + key[1].length + key[2].length, cls: "operator" });
+      rest = key[0].length;
+    } else if (item) {
+      out.push({ from: pos + item[1].length, to: pos + item[1].length + 1, cls: "operator" });
+      rest = item[0].length;
+    }
+    // The value, up to a ` #` comment.
+    const value = line.slice(rest);
+    // A `#` inside quotes is text: look for a comment after the closing quote only.
+    const q = /^[ \t]*(["'])/.exec(value);
+    const searchFrom = q ? Math.max(value.lastIndexOf(q[1]) + 1, q[0].length) : 0;
+    const found = /(?:^|[ \t])#/.exec(value.slice(searchFrom));
+    const comment = found ? { index: found.index + searchFrom } : null;
+    const valueText = comment ? value.slice(0, comment.index) : value;
+    const lead = valueText.length - valueText.trimStart().length;
+    const trimmed = valueText.trim();
+    if (trimmed !== "") out.push({ from: pos + rest + lead, to: pos + rest + lead + trimmed.length, cls: "string" });
+    if (comment) {
+      const at = pos + rest + comment.index + (value[comment.index] === "#" ? 0 : 1);
+      out.push({ from: at, to: pos + line.length, cls: "comment" });
+    }
+    pos = nl + 1;
+  }
+}
+
 /** Classifies the tokens of a whole document. Ranges are sorted and do not overlap. */
 export function scanHighlights(text: string): HighlightRange[] {
   const out: HighlightRange[] = [];
+  const zyxdStart = frontmatterEnd(text);
+  if (zyxdStart > 0) frontmatterHighlights(text, zyxdStart, out);
   let depth = 0;
   let atStart = true;
   /** An `import` or `export` line: its names, then `from` and the library name. */
@@ -45,7 +90,7 @@ export function scanHighlights(text: string): HighlightRange[] {
   /** Indent of the `path` line whose block the next lines may be in, and of the current line. */
   let pathIndent: number | null = null;
   let lineIndent = 0;
-  let i = 0;
+  let i = zyxdStart;
 
   const match = (re: RegExp): string | null => {
     re.lastIndex = i;

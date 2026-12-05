@@ -1,7 +1,7 @@
 /** Syntax colors and autocomplete for a Zyxd text editor (CodeMirror 6). */
 import { autocompletion, type Completion, type CompletionContext, type CompletionResult } from "@codemirror/autocomplete";
 import { EditorState, type Extension } from "@codemirror/state";
-import { GRADIENT, PATTERN, SHAPES, STEP_NAMES, STOP, isShapeType, stepSpec, type AttrSpec } from "../index.js";
+import { FRONTMATTER_KEYS, GRADIENT, PATTERN, SHAPES, STEP_NAMES, STOP, frontmatterEnd, isShapeType, readFrontmatter, stepSpec, type AttrSpec } from "../index.js";
 import { zyxHighlighting } from "./highlight.js";
 
 const BUILTINS = Object.keys(SHAPES);
@@ -119,6 +119,15 @@ export function complete(ctx: CompletionContext, library: boolean): CompletionRe
   if (!word || (word.from === word.to && !ctx.explicit)) return null;
   const doc = ctx.state.doc.toString();
   const before = doc.slice(0, word.from);
+
+  // In the frontmatter (ZoeyNyxx/zyxd#12): the known keys at the start of a line, nothing else.
+  if (word.from < frontmatterEnd(doc)) {
+    const line = before.slice(before.lastIndexOf("\n") + 1);
+    if (line !== "" || /^---/.test(doc.slice(word.from))) return null;
+    const used = new Set(Object.keys(readFrontmatter(doc)?.values ?? {}));
+    const options = FRONTMATTER_KEYS.filter((k) => !used.has(k) && !(library && k === "title")).map((label) => ({ label, type: "property", apply: `${label}: ` }));
+    return { from: word.from, options, validFor: /^[\w-]*$/ };
+  }
   const { depth, type, lineStart } = context(before);
   const names = namesIn(doc);
   let options: Completion[];

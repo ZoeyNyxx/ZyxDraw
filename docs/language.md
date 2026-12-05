@@ -288,6 +288,43 @@ idea is think(label="What if...", x=220, y=20)
 
 [library/README.md](../library/README.md) lists every library and explains how to contribute one. Installing libraries from inside ZyxDraw is planned.
 
+## Frontmatter
+
+A drawing or a library may start with **frontmatter**, as in Markdown: what the file is, who made it and which Zyxd it needs. It is optional, and it never changes what is drawn.
+
+```text
+---
+name: shapes.speech
+version: 1.2.0
+zyxd: 0.6
+description: Speech bubbles for comics and user journeys.
+author: Your Name
+license: MIT
+tags: [comic, bubble]
+---
+export say, think
+```
+
+- It must be at the very top: the first line is exactly `---`, and the block ends at the next line that is exactly `---`. Without the closing line, the problem `ZYX016` (an error) says so; the Zyxd after the block still works.
+- Write `key: value`, one per line. Text may be in `"..."` or `'...'`. Lists are `[a, b]`, or `- item` lines under the key. `#` starts a comment. Nothing nested.
+- Known keys:
+
+| Key | What it says |
+| --- | ------------ |
+| `name` | The library name, such as `shapes.speech` |
+| `version` | The file's own version, `major.minor.patch` |
+| `zyxd` | The oldest Zyxd version the file needs, such as `0.6`. An older Zyxd warns: "Needs Zyxd 0.6, this is 0.5" (`ZYX017`). From Zyxd 1.0, every later minor and patch version keeps reading a file written for an earlier one of the same major |
+| `description` | One sentence on what the file is. In a drawing, it becomes the exported SVG's `<desc>` |
+| `title` | Drawings: the exported SVG's `<title>`, read by screen readers |
+| `author` | Who made it |
+| `license` | Its license, such as `MIT` |
+| `tags` | A list of words |
+
+- Other keys are allowed and ignored. A near miss of a known key (`verison`, `licence`) gets a "did you mean" warning. A value a known key can't use (a `version` like `1.2`, a list for `name`) is a warning too (`ZYX016`).
+- Line numbers in problems count the frontmatter's lines, so they match the file.
+- Edits in the drawing area never change the frontmatter. The SVG in ZyxDraw's drawing area has no `<title>`, so it shows no tooltip; exported SVG and drawings in notes have it.
+- `zyxd inspect` and `compile(...).frontmatter` give its values.
+
 ## Problems
 
 A mistake in the text is a problem with a code, such as `ZYX104` for an unknown attribute. ZyxDraw underlines it and lists it under the drawing; the `zyxd check` command prints it. Everything that can still be drawn is drawn.

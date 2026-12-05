@@ -7,6 +7,13 @@ import { shapeTransform, transformAbout } from "../transform.js";
 export interface RenderOptions {
   /** Add `data-zyx-path` / `data-zyx-range` so the editor can map clicks back to the source. */
   metadata?: boolean;
+  /**
+   * The drawing's `title` and `description` from its frontmatter (ZoeyNyxx/zyxd#12), written as the
+   * SVG's `<title>` and `<desc>` for screen readers. Left out with `metadata`, where a browser would
+   * show the title as a tooltip over the whole drawing area.
+   */
+  title?: string;
+  description?: string;
 }
 
 /** Scene to SVG string. Pure string building. */
@@ -39,6 +46,10 @@ class Renderer {
     for (const s of this.scene.roots) this.shape(s, body, "  ");
 
     const out = [`<svg xmlns="http://www.w3.org/2000/svg" width="${fmt(width)}" height="${fmt(height)}" viewBox="${fmt(x)} ${fmt(y)} ${fmt(width)} ${fmt(height)}">`];
+    if (!this.options.metadata) {
+      if (this.options.title) out.push(`  <title>${esc(this.options.title)}</title>`);
+      if (this.options.description) out.push(`  <desc>${esc(this.options.description)}</desc>`);
+    }
     const gradients = [...this.gradientDefs(), ...this.patternDefs(), ...this.shadows.values()];
     if (this.markers.size > 0 || this.clipDefs.length > 0 || gradients.length > 0 || this.alongDefs.length > 0) {
       out.push("  <defs>");

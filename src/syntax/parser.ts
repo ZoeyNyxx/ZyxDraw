@@ -1,6 +1,7 @@
 import { Code, Diagnostics } from "../diagnostics.js";
 import type { Attr, Expr, ImportName, SourceRange, Statement, StatementKind, SyntaxTree, Value } from "./ast.js";
 import { libraryNameProblem } from "./library-name.js";
+import { readFrontmatter } from "./frontmatter.js";
 import { tokenize, type LineInfo, type Token } from "./tokenizer.js";
 import { SHAPES } from "../builtins/catalog.js";
 
@@ -20,7 +21,8 @@ const RESERVED = new Map<string, string>([
  *   - A statement ending with `:` owns the following, more indented statements (its children).
  */
 export function parse(source: string, diags: Diagnostics): SyntaxTree {
-  const { tokens, lines } = tokenize(source, diags);
+  const frontmatter = readFrontmatter(source, diags);
+  const { tokens, lines } = tokenize(source, diags, frontmatter?.range.end ?? 0);
   checkIndentStyle(lines, diags);
   const logical = splitLogicalLines(tokens, lines, diags);
   const statements: Statement[] = [];
@@ -28,7 +30,9 @@ export function parse(source: string, diags: Diagnostics): SyntaxTree {
     const stmt = parseStatement(line.tokens, line.indent, source, diags);
     if (stmt) statements.push(stmt);
   }
-  return { statements: buildTree(statements, diags) };
+  const tree: SyntaxTree = { statements: buildTree(statements, diags) };
+  if (frontmatter) tree.frontmatter = frontmatter;
+  return tree;
 }
 
 interface LogicalLine {

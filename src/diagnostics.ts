@@ -52,6 +52,10 @@ export const Code = {
   ReservedName: "ZYX014",
   /** A library name in an import that is not `folder.file` (a `/`, an extension, other characters). */
   InvalidLibraryName: "ZYX015",
+  /** Frontmatter (ZoeyNyxx/zyxd#12): not closed (an error), or a line, key or value it cannot use (warnings). */
+  Frontmatter: "ZYX016",
+  /** Frontmatter `zyxd:` names a newer Zyxd than this one (a warning). */
+  NeedsNewerZyxd: "ZYX017",
 
   UnknownType: "ZYX101",
   NotSupportedYet: "ZYX102",
