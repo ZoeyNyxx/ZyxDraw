@@ -392,7 +392,7 @@ npx @zoeynyxx/zyxd check drawing.zyxd
 
 It prints one line per problem, as `file:line:column: severity code: message`, and ends with a count such as `0 errors, 0 warnings`. This is the same text a person gets from **Copy problems** in ZyxDraw and in the online demo, so pasted problems read the same way. With `--json`, the same result is JSON: `errors`, `warnings` and a `problems` list, each with `severity`, `code`, `message`, `line` and `column`. The exit code is 0 when there are no errors (warnings are fine), 1 when the drawing has errors, and 2 when the command could not run (a wrong option or a missing file).
 
-When a name is misspelled, the message ends with a likely fix: `Unknown shape \`apii\`. Did you mean \`api\`?`. In the JSON, such a problem also has a `suggestion`: the `text` to write and where the misspelled name is (`line`, `column`, `endLine`, `endColumn`). Check that it is the name you meant before you use it.
+When a name is misspelled, the message ends with a likely fix: `Unknown shape \`apii\`. Did you mean \`api\`?`. In the JSON, such a problem also has a `suggestion`: the `text` to write and where the misspelled name is (`line`, `column`, `endLine`, `endColumn`). Check that it is the name you meant before you use it. "Library not found" (`ZYX116`) also has a `help` link on how to get libraries: tell the user, don't guess the library's content.
 
 Problems with severity `hint` (codes `ZYX301` to `ZYX303`) are likely layout mistakes, not errors: a text spilling out of its box, a shape outside the canvas, a connector running through a shape. Fix them unless the drawing really means it.
 

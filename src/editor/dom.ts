@@ -56,7 +56,8 @@ export function uniqueIds(root: Element): void {
  * Lists problems as "Line N: message CODE" in a `<ul>`, replacing the content of `container`.
  * Classes: `zyxdraw-problem is-error` (or `is-warning`), `zyxdraw-problem-line`,
  * `zyxdraw-problem-code`, and `is-clickable` when `onClick` is given; it gets the problem's
- * offset in the text.
+ * offset in the text. A problem with a help page (such as "How to get libraries") ends with a
+ * link to it (`zyxdraw-problem-help`), opened in a new window.
  *
  * With `copy`, a "Copy problems" button (`zyxdraw-problems-copy`) comes first (ZoeyNyxx/zyxd#11).
  * A click passes `onCopy` the problems as `zyxd check` prints them (`formatProblems`, with
@@ -94,6 +95,17 @@ export function renderDiagnostics(
     const item = doc.createElement("li");
     item.className = `zyxdraw-problem is-${d.severity}`;
     item.append(span("zyxdraw-problem-line", `Line ${line}`), span(null, ` ${d.message} `), span("zyxdraw-problem-code", d.code));
+    if (d.help) {
+      // A page that explains the fix (ZoeyNyxx/zyxd#14). Following it doesn't also jump to the line.
+      const link = doc.createElement("a");
+      link.className = "zyxdraw-problem-help";
+      link.href = d.help.url;
+      link.target = "_blank";
+      link.rel = "noopener";
+      link.textContent = d.help.text;
+      link.addEventListener("click", (e) => e.stopPropagation());
+      item.append(" ", link);
+    }
     if (onClick) {
       item.classList.add("is-clickable");
       item.addEventListener("click", () => onClick(d.range.start));

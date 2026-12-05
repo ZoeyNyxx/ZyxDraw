@@ -265,6 +265,7 @@ import service as box from shapes.system
 
 - The **library name** is the file's path with dots between folders: `shapes.system` is `shapes/system.zyxdl`. No `/`, no extension. Folder and file names of libraries use letters, digits, `-` and `_` (no dots), and upper and lower case count.
 - An import looks next to the drawing first, then in the **library folder**: in ZyxDraw it is set in the settings (`ZyxDrawLibrary` by default); with the `zyxd` command it is `--library <folder>`.
+- When a library is not found, the problem lists where it looked and links to **How to get libraries**. A library downloaded by hand often lands without its folders: when `speech.zyxdl` sits at the top of one of those folders and its frontmatter says `name: shapes.speech`, the problem says to move it to `shapes/`.
 - `export a, b` lists what other files can import. Without it, everything is exported. A library can export what it imported.
 - `import *` brings in everything exported. `as` gives an imported name another name in this file.
 - Later imports override earlier ones, and a local definition always wins. Circular imports and definitions are reported.

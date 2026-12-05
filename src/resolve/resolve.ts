@@ -7,7 +7,8 @@ import type { Attr, Expr, SourceRange, Statement, SyntaxTree, Value } from "../s
 import type { DocComment } from "../syntax/doc-comment.js";
 import { parse, parseCalculation } from "../syntax/parser.js";
 import { tokenize } from "../syntax/tokenizer.js";
-import { drawingPath, importCandidates, isLibraryPath } from "./library.js";
+import { LIBRARY_HELP, drawingPath, importCandidates, isLibraryPath, misplacedCandidates } from "./library.js";
+import { readFrontmatter } from "../syntax/frontmatter.js";
 import { compileSteps, stepSpec, type CompiledSteps } from "./path-steps.js";
 
 const KEYWORDS = new Set(["style", "canvas", "shape", "import", "export", "clip", "gradient", "pattern", "layer"]);
@@ -716,7 +717,14 @@ function importedScope(s: Statement, path: string, report: Diagnostics, libs: Li
       report.error(Code.ImportNotFound, `\`${drawing}\` is a drawing. Only \`.zyxdl\` libraries can be imported. Rename it to \`${file}l\``, s.importPathRange!);
     } else {
       const looked = candidates.map((c) => `\`${c}\``).join(" and ");
-      report.error(Code.ImportNotFound, `Zyxd library \`${name}\` not found. Looked for ${looked}. Folder and file names of libraries cannot contain dots`, s.importPathRange!);
+      // A file downloaded by hand and dropped without its folders, whose frontmatter says it is this library (ZoeyNyxx/zyxd#14).
+      const misplaced = misplacedCandidates(path, name, libs.libraryFolder).find((c) => {
+        const text = libs.sources.get(c);
+        return text !== undefined && readFrontmatter(text)?.values.name === name;
+      });
+      const where = misplaced === undefined ? "" : `${misplaced.includes("/") ? misplaced.slice(0, misplaced.lastIndexOf("/") + 1) : ""}${name.slice(0, name.lastIndexOf(".")).replace(/\./g, "/")}/`;
+      const fix = misplaced === undefined ? "Folder and file names of libraries cannot contain dots" : `\`${misplaced}\` says it is \`${name}\`: move it to \`${where}\``;
+      report.error(Code.ImportNotFound, `Zyxd library \`${name}\` not found. Looked for ${looked}. ${fix}`, s.importPathRange!, null, LIBRARY_HELP);
     }
     return null;
   }

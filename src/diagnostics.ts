@@ -18,6 +18,15 @@ export interface Diagnostic {
   range: SourceRange;
   /** A likely fix for a misspelled name. The message says it too ("Did you mean ..."). */
   suggestion?: Suggestion;
+  /** A page that explains how to fix it, such as how to get a library (ZoeyNyxx/zyxd#14). Each host shows it its own way. */
+  help?: Help;
+}
+
+/** A link to a page that helps with a problem. */
+export interface Help {
+  /** The link's words, such as "How to get libraries". */
+  text: string;
+  url: string;
 }
 
 /** What a problem's maker passes for "did you mean": the misspelled name and the known one. */
@@ -119,9 +128,11 @@ export class Diagnostics {
   /** The misspelled name of each problem with a suggestion, to find it in the source (`placeSuggestions`). */
   private readonly wrongNames = new Map<Diagnostic, string>();
 
-  /** `suggest`: a likely fix for a misspelled name; the message gets "Did you mean ...?". */
-  error(code: string, message: string, range: SourceRange, suggest?: DidYouMean | null): void {
-    this.add(this.make(code, message, "error", range, suggest));
+  /** `suggest`: a likely fix for a misspelled name; the message gets "Did you mean ...?". `help`: a page that explains the fix. */
+  error(code: string, message: string, range: SourceRange, suggest?: DidYouMean | null, help?: Help): void {
+    const d = this.make(code, message, "error", range, suggest);
+    if (help) d.help = help;
+    this.add(d);
   }
 
   warning(code: string, message: string, range: SourceRange, suggest?: DidYouMean | null): void {
@@ -188,7 +199,7 @@ export class ScopedDiagnostics extends Diagnostics {
     if (d.severity === "warning" && this.quiet?.has(d.code)) return;
     const line = this.source !== undefined ? ` (line ${this.source.slice(0, d.range.start).split("\n").length})` : "";
     const message = `${this.prefix}${d.message}${line}`;
-    if (d.severity === "error") this.parent.error(d.code, message, this.range);
+    if (d.severity === "error") this.parent.error(d.code, message, this.range, null, d.help);
     else if (d.severity === "warning") this.parent.warning(d.code, message, this.range);
     else this.parent.hint(d.code, message, this.range);
   }

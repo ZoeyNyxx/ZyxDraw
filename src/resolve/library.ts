@@ -41,6 +41,22 @@ export function importCandidates(fromPath: string, name: string, libraryFolder =
   return out;
 }
 
+/** The page that explains how to get a library and where to put it (ZoeyNyxx/zyxd#14). */
+export const LIBRARY_HELP = { text: "How to get libraries", url: "https://github.com/ZoeyNyxx/zyxd-library#readme" } as const;
+
+/**
+ * Where a library downloaded by hand often ends up instead (ZoeyNyxx/zyxd#14): `speech.zyxdl` at
+ * the top of a folder the import looks in, without its `shapes/` folder. Only for dotted names, and
+ * only in those folders: nothing else is read.
+ */
+export function misplacedCandidates(fromPath: string, name: string, libraryFolder = ""): string[] {
+  if (libraryNameProblem(name) || !name.includes(".")) return [];
+  const file = `${name.slice(name.lastIndexOf(".") + 1)}.zyxdl`;
+  const dir = fromPath.includes("/") ? fromPath.slice(0, fromPath.lastIndexOf("/")) : "";
+  const folders = [dir, normalizePath(libraryFolder)].filter((f, i, all) => i === 0 || (f !== "" && f !== all[0]));
+  return folders.map((f) => normalizePath(f ? `${f}/${file}` : file));
+}
+
 /** `shapes/system.zyxdl` -> `shapes/system.zyxd`: where a drawing imported by mistake would be. */
 export function drawingPath(libraryPath: string): string {
   return libraryPath.slice(0, -1);
@@ -52,7 +68,8 @@ export function drawingPath(libraryPath: string): string {
  * here (each file is read once); `resolve` reports them.
  *
  * When a library is found nowhere, the drawings (`.zyxd`) at the same places are read too, so
- * `resolve` can say "this is a drawing, rename it".
+ * `resolve` can say "this is a drawing, rename it", and the places a library downloaded by hand
+ * often ends up (`misplacedCandidates`), so it can say where to move it.
  */
 export async function loadLibraries(source: string, path: string, read: ReadFile, libraryFolder = ""): Promise<Map<string, string>> {
   const libraries = new Map<string, string>();
@@ -87,7 +104,10 @@ export async function loadLibraries(source: string, path: string, read: ReadFile
         found = true;
         break;
       }
-      if (!found) for (const candidate of candidates) await tryRead(drawingPath(candidate));
+      if (!found) {
+        for (const candidate of candidates) await tryRead(drawingPath(candidate));
+        for (const candidate of misplacedCandidates(from, s.importPath, libraryFolder)) await tryRead(candidate);
+      }
     }
   }
   return libraries;

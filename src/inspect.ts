@@ -26,6 +26,8 @@ export interface Problem {
   endColumn: number;
   /** "Did you mean" (ZoeyNyxx/zyxd#7): the name to write, and where the misspelled one is (1-based). */
   suggestion?: { text: string; line: number; column: number; endLine: number; endColumn: number };
+  /** A page that explains the fix (ZoeyNyxx/zyxd#14), such as how to get a library. */
+  help?: { text: string; url: string };
 }
 
 /** A box in drawing coordinates (the canvas's own numbers, as written in the text). */
@@ -108,6 +110,7 @@ export function problemsOf(source: string, diagnostics: readonly Diagnostic[]): 
       const to = lineColumn(source, d.suggestion.range.end);
       problem.suggestion = { text: d.suggestion.text, ...from, endLine: to.line, endColumn: to.column };
     }
+    if (d.help) problem.help = { ...d.help };
     return problem;
   });
 }

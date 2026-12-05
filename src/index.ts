@@ -1,7 +1,7 @@
 // @zoeynyxx/zyxd: the main entry. Compile Zyxd text to SVG, read its problems, export.
 // Pure TypeScript: no DOM, no file access. Runs in Node and browsers.
 export { compile, compileWithImports, type CompileOptions, type CompileResult } from "./compile.js";
-export { Code, Diagnostics, type Diagnostic, type DidYouMean, type Severity, type Suggestion } from "./diagnostics.js";
+export { Code, Diagnostics, type Diagnostic, type DidYouMean, type Help, type Severity, type Suggestion } from "./diagnostics.js";
 export { closest } from "./suggest.js";
 export { INSPECT_FORMAT, formatProblems, inspect, problemsOf,type InspectBox, type InspectConnector, type InspectResult, type InspectShape, type Problem } from "./inspect.js";
 
@@ -17,7 +17,7 @@ export { layout, approxMeasurer } from "./layout/layout.js";
 export { render, esc as escapeXml } from "./render/render.js";
 
 // Libraries (.zyxdl) and their names.
-export { loadLibraries, importCandidates, isLibraryPath, type ReadFile } from "./resolve/library.js";
+export { LIBRARY_HELP, loadLibraries, importCandidates, isLibraryPath, misplacedCandidates, type ReadFile } from "./resolve/library.js";
 export { libraryFile, libraryNameProblem } from "./syntax/library-name.js";
 
 // Export to other formats.
