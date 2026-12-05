@@ -260,6 +260,40 @@ button:hover, select:hover { border-color: var(--accent); }
   font-size: 14px;
 }
 
+.notice-actions { display: inline-flex; flex-wrap: wrap; gap: 6px; vertical-align: middle; }
+.notice-actions button { padding: 2px 10px; font-size: 13px; }
+
+/* The Libraries dialog (ZoeyNyxx/zyxd#15). */
+.libraries {
+  width: min(560px, calc(100vw - 32px));
+  max-height: calc(100vh - 64px);
+  padding: 16px 20px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--text);
+}
+.libraries::backdrop { background: rgb(0 0 0 / 0.35); }
+.libraries-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.libraries-head h2 { margin: 0; font-size: 18px; }
+.libraries-intro { margin: 8px 0 4px; color: var(--muted); font-size: 14px; }
+.libraries-section h3 { margin: 16px 0 6px; font-size: 14px; }
+.libraries-list { margin: 0; padding: 0; list-style: none; }
+.libraries-list li {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+  border-top: 1px solid var(--border);
+}
+.libraries-info { min-width: 0; font-size: 14px; }
+.libraries-version, .libraries-source { margin-left: 8px; color: var(--muted); font-size: 13px; }
+.libraries-description, .libraries-imports { margin: 2px 0 0; font-size: 13px; }
+.libraries-imports { color: var(--muted); }
+.libraries-empty { margin: 0; color: var(--muted); font-size: 14px; }
+.libraries-error { margin: 0 0 6px; color: var(--error); font-size: 14px; }
+
 /* The problem list is the plugin's (renderDiagnostics in src/editor/dom.ts), with its classes. */
 .problems { font-size: 13px; }
 .problems ul { margin: 0; padding: 0; list-style: none; }

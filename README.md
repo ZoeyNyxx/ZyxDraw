@@ -30,7 +30,9 @@ Two boxes joined by an arrow. `api` is placed relative to `web`, so moving `web`
 
 **[zoeynyxx.github.io/zyxd](https://zoeynyxx.github.io/zyxd/)**: type on the left, or draw on the right: drag, resize, draw with every tool, right-click for more. Every change in the drawing is a small edit of the text, as in the Obsidian plugin. Pick an example, copy a share link that holds the whole drawing, or download it as SVG or PNG. To link to one example, add its name: [`#example=panda`](https://zoeynyxx.github.io/zyxd/#example=panda). No account, and nothing is sent anywhere: your drawing stays in your browser.
 
-It has the Attributes under the drawing, and the Layers and Help on the right. The demo can't import libraries yet ([#6](https://github.com/ZoeyNyxx/zyxd/issues/6)); the Obsidian plugin can.
+It has the Attributes under the drawing, and the Layers and Help on the right.
+
+**Libraries** adds ready-made shapes from [Zyxd Library](https://github.com/ZoeyNyxx/zyxd-library#readme), or from a `.zyxdl` file on your computer. When a drawing imports a library the browser doesn't have, the page offers **Add** for it. Adding a library also adds the libraries it imports. Libraries are kept in the browser (IndexedDB) and work without the internet afterwards; nothing is downloaded until you click **Add**, and **Add** always takes the newest version. A library must compile without errors and be at most 200 kB. In a private window, libraries last until the window is closed.
 
 ## Install
 

@@ -122,7 +122,8 @@ describe("zyxd preview (ZoeyNyxx/zyxd#10)", () => {
     expect(pngSize(out)).toEqual({ width: 400, height: 200 }); // canvas 200 × 100
     expect((await run("preview", f, "-o", out, "--scale", "1", "--background", "none")).code).toBe(0);
     expect(pngSize(out)).toEqual({ width: 200, height: 100 });
-  });
+    // Two runs of the command, each loading the image library: over 5 s while other test files run.
+  }, 30_000);
 
   it.skipIf(!hasResvg)("still writes the PNG of a drawing with errors, with exit code 1", async () => {
     const out = join(dir, "bad.png");

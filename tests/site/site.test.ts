@@ -10,7 +10,7 @@ const root = new URL("../../", import.meta.url);
 describe("demo examples", () => {
   it.each(EXAMPLES.map((e) => [e.title, e.file]))("%s draws with no problems", (_title, file) => {
     const text = readFileSync(new URL(file, root), "utf8");
-    expect(text).not.toMatch(/^[ \t]*import\b/m); // the demo has no libraries yet
+    expect(text).not.toMatch(/^[ \t]*import\b/m); // draws before any library is added
     expect(compile(text).diagnostics).toEqual([]);
   });
 

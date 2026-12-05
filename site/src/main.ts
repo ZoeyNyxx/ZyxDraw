@@ -3,10 +3,11 @@
  * Attributes under it, and the Layers and Help on the right. All of them are the plugin's own, from
  * `src/editor` (`/editor`): every change is a small edit of the text, as in Obsidian.
  * A static page: no server, no account. The drawing is kept in this browser (`localStorage`),
- * and a share link carries it in the URL.
+ * and a share link carries it in the URL. Libraries added from the library repo or a file are kept
+ * in the browser too (IndexedDB, ZoeyNyxx/zyxd#15).
  */
 import { defaultKeymap, history, historyKeymap, indentWithTab, redo, toggleComment, undo } from "@codemirror/commands";
-import { linter, lintGutter, type Diagnostic as CmDiagnostic } from "@codemirror/lint";
+import { linter, lintGutter, setDiagnostics, type Diagnostic as CmDiagnostic } from "@codemirror/lint";
 import { EditorState, Transaction } from "@codemirror/state";
 import { EditorView, drawSelection, highlightActiveLine, keymap, lineNumbers } from "@codemirror/view";
 import "../../src/editor/drawing.css";
@@ -23,6 +24,9 @@ import { compileWithImports, type CompileResult, type Scene } from "../../src/in
 import { browserUi } from "./browser-ui.js";
 import { EXAMPLE_TEXT } from "./examples.js";
 import { exampleFromHash } from "./examples-list.js";
+import { DRAWING_PATH, FOLDER, missingImports } from "./libraries.js";
+import { LibraryDialog } from "./library-dialog.js";
+import { LibraryStore } from "./library-store.js";
 import { decodeShare, encodeShare } from "./share.js";
 
 const STORE_KEY = "zyxd-demo:text";
@@ -32,6 +36,8 @@ const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as 
 const coordinatesEl = $<HTMLSpanElement>("coordinates");
 const problemsEl = $<HTMLDivElement>("problems");
 const noticeEl = $<HTMLDivElement>("notice");
+const noticeText = $<HTMLSpanElement>("notice-text");
+const noticeActions = $<HTMLSpanElement>("notice-actions");
 const examplesEl = $<HTMLSelectElement>("examples");
 const toastEl = $<HTMLDivElement>("toast");
 
@@ -39,8 +45,16 @@ const toastEl = $<HTMLDivElement>("toast");
 
 /** Measures text with the browser's fonts, so text fits its shapes as in Obsidian. */
 const measurer = createCanvasMeasurer();
-/** The demo has no libraries yet: every import is "not found", and the page says why. */
-const noLibraries = () => Promise.resolve(null);
+/** The libraries kept in this browser; null until opened at start. */
+let store: LibraryStore | null = null;
+let libraryDialog: LibraryDialog | null = null;
+/**
+ * Reads a library from this browser, as `library/shapes/speech.zyxdl`. The drawing counts as
+ * `library/drawing.zyxd`, so an import looks only in the library folder.
+ */
+const readLibrary = (path: string): Promise<string | null> =>
+  Promise.resolve(path.startsWith(`${FOLDER}/`) ? (store?.all.get(path.slice(FOLDER.length + 1))?.text ?? null) : null);
+const compileOptions = { path: DRAWING_PATH, libraryFolder: FOLDER, measurer } as const;
 let pending: { source: string; promise: Promise<CompileResult> } | null = null;
 /** The last result, for the drawing area: only used while the text is still the same. */
 let latest: { source: string; result: CompileResult } | null = null;
@@ -51,7 +65,7 @@ let latest: { source: string; result: CompileResult } | null = null;
  */
 function compile(source: string): Promise<CompileResult> {
   if (pending?.source !== source) {
-    const promise = compileWithImports(source, noLibraries, { measurer, metadata: true }).then((result) => {
+    const promise = compileWithImports(source, readLibrary, { ...compileOptions, metadata: true }).then((result) => {
       if (pending?.promise === promise) latest = { source, result };
       return result;
     });
@@ -62,7 +76,7 @@ function compile(source: string): Promise<CompileResult> {
 
 /** For downloads: plain SVG, without the editor's metadata. */
 function compileForExport(source: string): Promise<CompileResult> {
-  return compileWithImports(source, noLibraries, { measurer });
+  return compileWithImports(source, readLibrary, compileOptions);
 }
 
 // ---- the drawing area ----------------------------------------------------------------------
@@ -95,7 +109,37 @@ async function renderDrawing(source: string): Promise<void> {
     // The same text as `zyxd check`, to paste to an AI (ZoeyNyxx/zyxd#11).
     { file: "drawing.zyxd", onCopy: (text, count) => void copyProblems(text, count) },
   );
-  noticeEl.hidden = !/^[ \t]*import\b/m.test(source);
+  showMissing(source);
+}
+
+/** Libraries added or removed: compile again, as the same text may now draw differently. */
+function librariesChanged(): void {
+  pending = null;
+  latest = null;
+  void renderDrawing(editor.state.doc.toString());
+  // The underlines in the text too: the text is the same, so the linter wouldn't run again.
+  const source = editor.state.doc.toString();
+  void lint(editor).then((diagnostics) => {
+    if (editor.state.doc.toString() === source) editor.dispatch(setDiagnostics(editor.state, diagnostics));
+  });
+}
+
+/** Over the drawing: the libraries it imports that this browser doesn't have, each with **Add**. */
+function showMissing(source: string): void {
+  const missing = store ? missingImports(source, store.all) : [];
+  noticeEl.hidden = missing.length === 0;
+  if (missing.length === 0) return;
+  noticeText.textContent = `This drawing imports ${missing.length === 1 ? "a library" : "libraries"} not in this browser yet: ${missing.join(", ")}. `;
+  noticeActions.replaceChildren(
+    ...missing.slice(0, 3).map((name) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.textContent = `Add ${name}`;
+      b.title = `Download ${name} from the library repo and keep it in this browser`;
+      b.addEventListener("click", () => void libraryDialog?.add(name));
+      return b;
+    }),
+  );
 }
 
 async function copyProblems(text: string, count: number): Promise<void> {
@@ -428,6 +472,10 @@ function toast(text: string): void {
 // ---- start -------------------------------------------------------------------------------
 
 async function start(): Promise<void> {
+  store = await LibraryStore.open();
+  libraryDialog = new LibraryDialog($<HTMLDialogElement>("libraries"), store, librariesChanged, toast);
+  const dialog = libraryDialog;
+  $("open-libraries").addEventListener("click", () => dialog.open());
   form.setShown(true);
   showTab("layers");
   const hash = location.hash;

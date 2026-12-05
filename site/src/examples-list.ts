@@ -6,7 +6,7 @@ export interface Example {
 }
 
 /**
- * Only drawings without `import`: the demo has no libraries yet (ZoeyNyxx/zyxd#6).
+ * Only drawings without `import`, so each draws before any library is added (ZoeyNyxx/zyxd#15).
  * An `id` is used in links (`#example=panda`, also from the plugin README): never rename or remove one.
  */
 export const EXAMPLES: readonly Example[] = [
