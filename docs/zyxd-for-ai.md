@@ -242,6 +242,25 @@ idea is think(label="What if...", x=260, y=20)
 - In a library, `export a, b` lists what drawings can import.
 - Only use a library the user says they have. Otherwise define custom shapes in the drawing itself (section 7).
 
+### Doc comments (when you write a library)
+
+`##` lines right above a custom shape's definition explain it. Tags: `@hint` (shown while a use is selected), `@section`, `@name`, `@tags a, b`, and `@param <name> <text>` for each parameter. They are comments: nothing drawn changes.
+
+```zyxd
+canvas(width=200, height=100, background=white)
+
+## A box for one service.
+## @hint Set label to the service's name.
+## @param label The service's name.
+service is shape(label, width=140, height=60):
+  body is rect(width=100%, height=100%, radius=8, fill=lightblue)
+  name is text(label, x=50%, y=20, align=middle)
+
+api is service(label="API", x=30, y=20)
+```
+
+- Use `##` only for doc comments, `#` for other comments. A blank line between the `##` lines and the definition ends the doc comment.
+
 ### Frontmatter (optional)
 
 A drawing or library may start with frontmatter, as in Markdown: a block between two lines of `---`, at the very top. It changes nothing in the drawing.

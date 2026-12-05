@@ -152,7 +152,8 @@ export class AttributesForm implements PanelView {
     const id = `zyxdraw-prop-${Math.random().toString(36).slice(2)}`;
     const label = el(row, "label", { cls: "zyxdraw-prop-label", text: f.name, attr: { for: id } });
     if (f.required) el(label, "span", { cls: "zyxdraw-prop-required", text: "*" });
-    if (f.written) label.setAttribute("aria-label", `Written as \`${f.written}\``);
+    const about = [f.help, f.written ? `Written as \`${f.written}\`` : undefined].filter((t) => t !== undefined);
+    if (about.length > 0) label.setAttribute("aria-label", about.join("\n"));
     const control = el(row, "div", { cls: "zyxdraw-prop-control" });
     const commit = (value: string) => this.commit(sheet.path, f.name, value);
 

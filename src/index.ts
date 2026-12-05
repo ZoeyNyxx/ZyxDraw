@@ -7,6 +7,7 @@ export { INSPECT_FORMAT, formatProblems, inspect, problemsOf,type InspectBox, ty
 
 // This package's version, and a file's frontmatter (ZoeyNyxx/zyxd#12).
 export { VERSION } from "./version.js";
+export { DOC_TAGS, type DocComment } from "./syntax/doc-comment.js";
 export { FRONTMATTER_KEYS, compareVersions, frontmatterEnd, readFrontmatter, type Frontmatter, type FrontmatterEntry, type FrontmatterValue } from "./syntax/frontmatter.js";
 
 // The pipeline's stages, for hosts that need one of them alone.

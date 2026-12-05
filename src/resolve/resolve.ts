@@ -4,6 +4,7 @@ import { Code, Diagnostics, ScopedDiagnostics, type DidYouMean } from "../diagno
 import { closest } from "../suggest.js";
 import { parsePath, parsePoints, type PathCommand } from "../geometry.js";
 import type { Attr, Expr, SourceRange, Statement, SyntaxTree, Value } from "../syntax/ast.js";
+import type { DocComment } from "../syntax/doc-comment.js";
 import { parse, parseCalculation } from "../syntax/parser.js";
 import { tokenize } from "../syntax/tokenizer.js";
 import { drawingPath, importCandidates, isLibraryPath } from "./library.js";
@@ -67,6 +68,8 @@ export interface Shape {
   instanceOf?: string;
   /** Set on an instance: the definition's parameters, with their default as written (none = required). */
   params?: { name: string; default?: string; isString: boolean }[];
+  /** Set on an instance: the definition's doc comment, if it has one (ZoeyNyxx/zyxd#13). */
+  doc?: DocComment;
   /** Imported custom shape: inner parts cannot be referenced from outside. */
   sealed?: boolean;
   /** Part of a custom shape's body: not in the user's file, so not editable on its own. */
@@ -89,7 +92,7 @@ export interface Shape {
 /** A library opened in ZyxDraw (issue #24): its custom shapes, drawn in a grid. */
 export interface Gallery {
   /** The library's own custom shapes, in file order (eye icons, issue #25). */
-  defs: { name: string; range: SourceRange; blockRange: SourceRange; exported: boolean; hidden: boolean }[];
+  defs: { name: string; range: SourceRange; blockRange: SourceRange; exported: boolean; hidden: boolean; doc?: DocComment }[];
   /** One cell per shape drawn: the instance, and its name under it (generated). Laid out by `arrangeGallery`. */
   cells: { shape: Shape; label: Shape }[];
   /** The `preview():` block, if the library has one. */
@@ -638,7 +641,7 @@ function galleryModel(top: Statement[], scope: FileScope, ctx: Ctx, hidden: Set<
   const exported = exportedNames(scope);
   const own = top.filter((s): s is Statement & { name: string } => s.kind === "shapeDef" && !!s.name && scope.defs.get(s.name)?.stmt === s);
   const gallery: Gallery = {
-    defs: own.map((d) => ({ name: d.name, range: d.range, blockRange: d.blockRange, exported: exported.has(d.name), hidden: hidden.has(d.name) })),
+    defs: own.map((d) => ({ name: d.name, range: d.range, blockRange: d.blockRange, exported: exported.has(d.name), hidden: hidden.has(d.name), ...(d.doc ? { doc: d.doc } : {}) })),
     cells: [],
     block,
   };
@@ -697,6 +700,9 @@ function labelStatement(text: string, faded: boolean, r: SourceRange): Statement
   return { kind: "shape", keyword: "text", keywordRange: r, args: [[{ kind: "string", value: text, range: r }]], attrs, hasBlock: false, children: [], range: r, blockRange: r, indent: 0 };
 }
 
+/** Warnings shown when the library itself is open, but not on the import lines of drawings that use it. */
+const LIBRARY_ONLY_WARNINGS: ReadonlySet<string> = new Set([Code.Frontmatter, Code.DocComment]);
+
 /** Finds and builds the library an import points to. Reports why when it cannot. */
 function importedScope(s: Statement, path: string, report: Diagnostics, libs: Libraries): FileScope | null {
   const name = s.importPath!;
@@ -722,7 +728,8 @@ function importedScope(s: Statement, path: string, report: Diagnostics, libs: Li
   let lib = libs.scopes.get(target);
   if (!lib) {
     const libSource = libs.sources.get(target) ?? "";
-    const scoped = new ScopedDiagnostics(report, s.range, `In \`${target}\`: `, libSource);
+    // A library's frontmatter and doc comment warnings are for its author, not for every drawing that uses it.
+    const scoped = new ScopedDiagnostics(report, s.range, `In \`${target}\`: `, libSource, LIBRARY_ONLY_WARNINGS);
     lib = buildFileScope(target, libSource, parse(libSource, scoped), scoped, libs);
     libs.scopes.set(target, lib);
   }
@@ -886,6 +893,7 @@ function expandInstance(stmt: Statement, def: ShapeDef, parent: Shape | null, na
     isString: !!vals && vals.length === 1 && vals[0].kind === "string",
   }));
   shape.sealed = def.sealed;
+  if (def.stmt.doc) shape.doc = def.stmt.doc;
   const markGenerated = (s: Shape) => {
     for (const c of s.children) {
       c.generated = true;

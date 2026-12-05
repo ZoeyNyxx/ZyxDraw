@@ -773,11 +773,19 @@ export class DrawingEditor {
     this.updateHint();
   }
 
-  /** Shows the hint line of the drawing tool in use, or hides it. */
+  /**
+   * Shows the hint line of the drawing tool in use; with the select tool, the `@hint` of the one
+   * selected custom shape (ZoeyNyxx/zyxd#13); otherwise hides it.
+   */
   private updateHint(): void {
-    const hint = this.library ? undefined : TOOL_HELP[this.tool].hint;
-    this.hintEl.classList.toggle("is-hidden", !hint);
-    this.hintEl.textContent = hint ? forPlatform(hint, this.ui.isMac) : "";
+    const toolHint = this.library ? undefined : TOOL_HELP[this.tool].hint;
+    let text = toolHint ? forPlatform(toolHint, this.ui.isMac) : "";
+    if (!text && this.tool === "select" && this.selected && this.multi.length <= 1) {
+      const t = this.target();
+      text = (t && allShapes(t.scene).find((s) => s.path === this.selected)?.doc?.hint) ?? "";
+    }
+    if (this.hintEl.textContent !== text) this.hintEl.textContent = text;
+    this.hintEl.classList.toggle("is-hidden", !text);
   }
 
   private handActive(): boolean {
@@ -1217,6 +1225,7 @@ export class DrawingEditor {
   }
 
   private drawOverlay(): void {
+    this.updateHint();
     this.overlay?.remove();
     this.overlay = null;
     this.layers = null;

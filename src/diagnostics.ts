@@ -56,6 +56,8 @@ export const Code = {
   Frontmatter: "ZYX016",
   /** Frontmatter `zyxd:` names a newer Zyxd than this one (a warning). */
   NeedsNewerZyxd: "ZYX017",
+  /** A doc comment (`##` above a custom shape, ZoeyNyxx/zyxd#13) with a misspelled tag, an unknown parameter or no text (warnings). */
+  DocComment: "ZYX018",
 
   UnknownType: "ZYX101",
   NotSupportedYet: "ZYX102",
@@ -175,12 +177,15 @@ export class ScopedDiagnostics extends Diagnostics {
     private readonly prefix: string,
     /** Source text the original ranges refer to, for line numbers. */
     private readonly source?: string,
+    /** Codes whose warnings are not passed on (errors always are). */
+    private readonly quiet?: ReadonlySet<string>,
   ) {
     super();
   }
 
   /** The problem is in another file or a custom shape's body: its suggestion's range would point there, so it is dropped (the message keeps the hint). */
   protected override add(d: Diagnostic): void {
+    if (d.severity === "warning" && this.quiet?.has(d.code)) return;
     const line = this.source !== undefined ? ` (line ${this.source.slice(0, d.range.start).split("\n").length})` : "";
     const message = `${this.prefix}${d.message}${line}`;
     if (d.severity === "error") this.parent.error(d.code, message, this.range);

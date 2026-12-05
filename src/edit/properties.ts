@@ -46,6 +46,8 @@ export interface PropertyField {
   problem?: string;
   /** Required parameter. */
   required?: boolean;
+  /** A parameter's help line, from `@param` in the custom shape's doc comment (ZoeyNyxx/zyxd#13). */
+  help?: string;
 }
 
 export interface PropertySheet {
@@ -128,6 +130,7 @@ export function propertySheet(target: PropertyTarget, path: string | null): Prop
       placeholder: p.default ?? "required",
       required: p.default === undefined,
       problem: a && problemIn(target, a.range),
+      ...(shape.doc?.params[p.name] ? { help: shape.doc.params[p.name] } : {}),
     });
   }
 

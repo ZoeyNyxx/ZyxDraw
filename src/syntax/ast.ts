@@ -1,3 +1,4 @@
+import type { DocComment } from "./doc-comment.js";
 import type { Frontmatter } from "./frontmatter.js";
 
 /** Character offsets into the source text, `end` exclusive. */
@@ -75,6 +76,8 @@ export interface Statement {
   importPathRange?: SourceRange;
   /** Only for `export a, b`. */
   exportNames?: ImportName[];
+  /** Only for a top-level `name is shape(...):`: the `##` doc comment right above it (ZoeyNyxx/zyxd#13). */
+  doc?: DocComment;
 }
 
 export interface SyntaxTree {

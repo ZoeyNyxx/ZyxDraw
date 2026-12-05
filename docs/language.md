@@ -275,6 +275,39 @@ import service as box from shapes.system
   - The eye next to a `name is shape(...):` line hides that shape in the drawing area only. The eye next to a line in `preview()` writes `display=none` there.
   - Shapes cannot be moved or added in a library's drawing area, and there are no Layers.
 
+### Doc comments
+
+`##` lines directly above a custom shape's definition are its **doc comment**: what the shape is for, and how to use it. Library authors write them so people, and editors, know what each shape does.
+
+```text
+## A rounded bubble with a pointed tail.
+## @hint Set tip-x and tip-y to aim the tail.
+## @section Bubbles
+## @name Speech bubble
+## @tags comic, talk
+## @param tip-x Where the tip is, from the middle of the bubble (negative is left).
+## @param label The words in the bubble.
+say is shape(label, width=160, tip-x=-50, tip-y=60):
+  body is rect(width=100%, height=60, radius=16)
+  words is text(label, x=50%, y=20, align=middle)
+```
+
+- The lines must be right above the definition: a blank line or a plain `#` comment in between ends them. Plain `#` comments stay ordinary comments.
+- Lines without a tag, before the first tag, are the description. An empty `##` line starts a new paragraph. A line without a tag after a tag continues that tag's text.
+- Tags:
+
+| Tag | What it is for |
+| --- | -------------- |
+| `@hint` | Shown at the bottom of the drawing area while a use of the shape is selected |
+| `@section` | The group the shape belongs to in a list of shapes |
+| `@name` | The name to show people (`Speech bubble` instead of `say`) |
+| `@tags` | Words to find the shape by, separated by commas |
+| `@param <name> <text>` | A help line for one parameter, shown when you point at it in the **Attributes** |
+
+- All optional. Without them: no hint, the shape's own name, no section.
+- A doc comment is still a comment: it never changes a drawing or its SVG, and an older Zyxd reads the file as before.
+- A misspelled tag (`@hnit`) gets a "did you mean" warning, and so does `@param` with a name the shape doesn't have (`ZYX018`). Other `@` words are left alone. In a library, these warnings show when the library is open, not in the drawings that use it.
+
 ### Ready-made libraries
 
 The [library](../library/) folder of this repository has libraries you can use, such as `shapes.speech`: speech bubbles `say`, `think` and `whisper`, whose tail points at any spot (`tip-x` and `tip-y`, measured from the middle of the bubble), plus `shout` and `caption`; `text-size` sets the size of the words. [examples/17_speech_bubbles.zyxd](../examples/17_speech_bubbles.zyxd) is a short comic made with them. For now, copy a `.zyxdl` file into your library folder, keeping its folders (`shapes/speech.zyxdl`), then import its shapes:

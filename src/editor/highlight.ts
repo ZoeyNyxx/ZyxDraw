@@ -123,7 +123,14 @@ export function scanHighlights(text: string): HighlightRange[] {
       push(m.length, "atom");
     } else if (c === "#") {
       const nl = text.indexOf("\n", i);
-      push((nl === -1 ? text.length : nl) - i, "comment");
+      const end = nl === -1 ? text.length : nl;
+      // A doc comment's tag (`## @hint ...`, ZoeyNyxx/zyxd#13) is colored as a keyword.
+      const tag = atStart && depth === 0 ? /^##[ \t]*(@[A-Za-z_][\w-]*)/.exec(text.slice(i, end)) : null;
+      if (tag) {
+        push(tag[0].length - tag[1].length, "comment");
+        push(tag[1].length, "keyword");
+      }
+      if (end > i) push(end - i, "comment");
     } else if ((m = match(STRING))) {
       afterEq = false;
       push(m.length, "string");

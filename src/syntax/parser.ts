@@ -1,6 +1,7 @@
 import { Code, Diagnostics } from "../diagnostics.js";
 import type { Attr, Expr, ImportName, SourceRange, Statement, StatementKind, SyntaxTree, Value } from "./ast.js";
 import { libraryNameProblem } from "./library-name.js";
+import { attachDocComments } from "./doc-comment.js";
 import { readFrontmatter } from "./frontmatter.js";
 import { tokenize, type LineInfo, type Token } from "./tokenizer.js";
 import { SHAPES } from "../builtins/catalog.js";
@@ -31,6 +32,7 @@ export function parse(source: string, diags: Diagnostics): SyntaxTree {
     if (stmt) statements.push(stmt);
   }
   const tree: SyntaxTree = { statements: buildTree(statements, diags) };
+  attachDocComments(source, tree.statements, diags);
   if (frontmatter) tree.frontmatter = frontmatter;
   return tree;
 }
