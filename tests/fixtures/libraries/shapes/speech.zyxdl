@@ -1,0 +1,40 @@
+---
+name: shapes.speech
+version: 1.0.0
+zyxd: 0.6
+description: A small stand-in for the real shapes.speech in ZoeyNyxx/zyxd-library, for tests.
+license: MIT
+---
+# The tests that import `shapes.speech` (the AI guide's examples, the speed check of
+# examples/17_speech_bubbles.zyxd) read this file. Same shapes and parameters, plainer looks.
+export say, think, whisper, shout, caption
+
+say is shape(label, width=160, height=70, text-size=14, tip-x=-50, tip-y=60, color=white, line=#333333):
+  body is rect(width=width, height=height, rx=12, fill=color, stroke=line)
+  tip is line(x1=20, y1=height, x2=tip-x, y2=tip-y, stroke=line)
+  words is text(label, x=12, y=30, font-size=text-size)
+
+think is shape(label, width=160, height=80, text-size=14, tip-x=-50, tip-y=60, color=white, line=#333333):
+  body is ellipse(cx=80, cy=40, rx=80, ry=40, fill=color, stroke=line)
+  tip is circle(cx=tip-x, cy=tip-y, r=4, fill=color, stroke=line)
+  words is text(label, x=20, y=45, font-size=text-size)
+
+whisper is shape(label, width=160, height=70, text-size=14, tip-x=-50, tip-y=60, color=white, line=#666666):
+  body is rect(width=width, height=height, rx=12, fill=color, stroke=line, stroke-dasharray=4 3)
+  tip is line(x1=20, y1=height, x2=tip-x, y2=tip-y, stroke=line, stroke-dasharray=4 3)
+  words is text(label, x=12, y=30, font-size=text-size)
+
+shout is shape(label, width=160, height=88, text-size=14, color=#fff3b0, line=#333333):
+  body is rect(width=width, height=height, fill=color, stroke=line, stroke-width=3)
+  words is text(label, x=12, y=40, font-size=text-size)
+
+caption is shape(label, width=160, height=40, color=#fff8dc, line=#333333):
+  body is rect(width=width, height=height, fill=color, stroke=line)
+  words is text(label, x=10, y=25)
+
+preview():
+  say(label="Hello!")
+  think(label="Hmm")
+  whisper(label="psst")
+  shout(label="Hey!")
+  caption(label="Later")

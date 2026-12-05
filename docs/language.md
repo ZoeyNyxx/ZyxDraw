@@ -311,7 +311,7 @@ say is shape(label, width=160, tip-x=-50, tip-y=60):
 
 ### Ready-made libraries
 
-The [library](../library/) folder of this repository has libraries you can use, such as `shapes.speech`: speech bubbles `say`, `think` and `whisper`, whose tail points at any spot (`tip-x` and `tip-y`, measured from the middle of the bubble), plus `shout` and `caption`; `text-size` sets the size of the words. [examples/17_speech_bubbles.zyxd](../examples/17_speech_bubbles.zyxd) is a short comic made with them. For now, copy a `.zyxdl` file into your library folder, keeping its folders (`shapes/speech.zyxdl`), then import its shapes:
+[Zyxd Library](https://github.com/ZoeyNyxx/zyxd-library) has libraries you can use, such as `shapes.speech`: speech bubbles `say`, `think` and `whisper`, whose tail points at any spot (`tip-x` and `tip-y`, measured from the middle of the bubble), plus `shout` and `caption`; `text-size` sets the size of the words. [examples/17_speech_bubbles.zyxd](../examples/17_speech_bubbles.zyxd) is a short comic made with them. Download a `.zyxdl` file from there into your library folder, keeping its folders (`shapes/speech.zyxdl`), then import its shapes:
 
 ```text
 import say, think from shapes.speech
@@ -320,7 +320,7 @@ hello is say(label="Hello!", x=20, y=20, tip-x=-60, tip-y=70)
 idea is think(label="What if...", x=220, y=20)
 ```
 
-[library/README.md](../library/README.md) lists every library and explains how to contribute one. Installing libraries from inside ZyxDraw is planned.
+Its [README](https://github.com/ZoeyNyxx/zyxd-library#readme) lists every library and says how to get one step by step. To share a library there, see its [CONTRIBUTING.md](https://github.com/ZoeyNyxx/zyxd-library/blob/main/CONTRIBUTING.md). ZyxDraw never downloads libraries by itself.
 
 ## Frontmatter
 

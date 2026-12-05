@@ -12,7 +12,8 @@ import { describe, expect, it } from "vitest";
 import { compile, loadLibraries } from "../api.js";
 
 const EXAMPLES = resolve("examples");
-const LIBRARY = resolve("library");
+/** Stand-ins for the libraries the examples import, such as `shapes.speech`. */
+const LIBRARY = resolve("tests/fixtures/libraries");
 /** The large example, written by the same script as `systemDesign` and timed on its own. */
 const LARGE = "19_large_system_design.zyxd";
 
@@ -65,7 +66,7 @@ function systemDesign(services: number): string {
   return out.join("\n") + "\n";
 }
 
-/** Reads an import from the examples folder, then from the example libraries. */
+/** Reads an import from the examples folder, then from the stand-in libraries. */
 async function readLibrary(path: string): Promise<string | null> {
   for (const dir of [EXAMPLES, LIBRARY]) {
     const file = join(dir, path);

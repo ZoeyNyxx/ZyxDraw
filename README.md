@@ -136,7 +136,7 @@ Without a browser, the package estimates how wide text is. Shapes that size them
 - [Language reference](docs/language.md)
 - [Shapes](docs/shapes/README.md): one page per built-in shape.
 - [Paths](docs/paths.md): drawing paths, what the letters of `d` mean, and paths written as steps.
-- [Example drawings](examples/) and [ready-made libraries](library/README.md).
+- [Example drawings](examples/) and [ready-made libraries](https://github.com/ZoeyNyxx/zyxd-library#readme).
 
 Every example in the shape docs and the AI guide runs as a test, so the docs show what the compiler really makes.
 

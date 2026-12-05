@@ -1,6 +1,7 @@
 /**
  * The Zyxd guide for AI assistants (docs/zyxd-for-ai.md): every ```zyxd block must compile with no
- * problems, so the guide never teaches wrong syntax. Imports resolve against the libraries in `library/`.
+ * problems, so the guide never teaches wrong syntax. Imports resolve against the
+ * stand-in libraries in `tests/fixtures/libraries/`.
  * Wrong examples are written as ```text blocks, which are not checked.
  */
 import { readdirSync, readFileSync, statSync } from "node:fs";
@@ -9,7 +10,7 @@ import { describe, expect, it } from "vitest";
 import { compile } from "../api.js";
 
 const GUIDE = resolve("docs/zyxd-for-ai.md");
-const LIB_ROOT = resolve("library");
+const LIB_ROOT = resolve("tests/fixtures/libraries");
 const FOLDER = "Libs";
 
 function zyxdlFiles(dir: string): string[] {
